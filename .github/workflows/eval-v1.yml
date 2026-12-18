@@ -1,0 +1,119 @@
+name: v1 offline eval
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # 16:00 UTC = 00:00 Asia/Shanghai
+    - cron: "0 16 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    # 不在 fork 的 PR 中运行，避免拿不到仓库 secrets 导致误报红。
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1' }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      LLM_QWEN_MAX: ${{ vars.LLM_QWEN_MAX || 'qwen-max' }}
+
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      DEEPSEEK_BASE_URL: ${{ vars.DEEPSEEK_BASE_URL || 'https://api.deepseek.com' }}
+      JUDGE_MODEL: ${{ vars.JUDGE_MODEL || 'deepseek-flash' }}
+      JUDGE_BASE_URL: ${{ vars.JUDGE_BASE_URL || 'https://api.deepseek.com' }}
+
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+      LANGFUSE_TRACING_ENABLED: "true"
+      LANGFUSE_TRACING_ENVIRONMENT: ci
+
+      # v1 不评测网络搜索/RAGFlow，但两个 SDK 在 import 时会初始化客户端。
+      # RAGFlow 指向本机未监听端口，确保模型误调用时快速失败而不是访问公网。
+      TAVILY_API_KEY: ci-dummy-not-used
+      RAGFLOW_API_URL: http://127.0.0.1:1
+      RAGFLOW_API_KEY: ci-dummy-not-used
+
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: 3307
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MYSQL_DATABASE: deepsearch_db
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+      MYSQL_SQL_MODE: TRADITIONAL
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.6"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Start MySQL (port 3307)
+        run: |
+          set -euo pipefail
+          docker compose -f docker/docker-compose.yaml up -d
+          for i in $(seq 1 60); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' deepsearch-mysql 2>/dev/null || true)
+            echo "MySQL health: ${status:-starting}"
+            if [ "$status" = "healthy" ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f docker/docker-compose.yaml logs --tail=100
+          exit 1
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: eval/.nvmrc
+          cache: pnpm
+          cache-dependency-path: eval/pnpm-lock.yaml
+
+      - name: Install eval dependencies
+        working-directory: eval
+        run: pnpm install --frozen-lockfile
+
+      - name: Run eval (PR = 3-case smoke; nightly/manual = full 15)
+        working-directory: eval
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm exec promptfoo eval -c promptfooconfig.yaml --no-cache -j 1 \
+              --filter-pattern 'DB: 全库销售额 Top 5|File: 读取附件并生成 Markdown 摘要|No-answer: 缺少资料时拒绝编造' \
+              -o reports/ci-smoke.json -o reports/ci-smoke.html
+          else
+            pnpm exec promptfoo eval -c promptfooconfig.yaml --no-cache -j 2 \
+              -o reports/ci-full.json -o reports/ci-full.html
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            eval/reports/ci-*.json
+            eval/reports/ci-*.html
+          if-no-files-found: ignore
+          retention-days: 14

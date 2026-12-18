@@ -1,0 +1,1974 @@
+{
+  "evalId": "eval-JXe-2026-12-18T05:41:48",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-18T05:41:48.383Z",
+    "prompts": [
+      {
+        "id": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "raw": "{{query}}",
+        "label": "{{query}}",
+        "provider": "deepsearch-agent",
+        "metrics": {
+          "score": 15,
+          "testPassCount": 15,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 16,
+          "assertFailCount": 0,
+          "totalLatencyMs": 368240,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 15,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 763,
+              "prompt": 675,
+              "completion": 88,
+              "cached": 0,
+              "numRequests": 1,
+              "completionDetails": {
+                "reasoning": 48,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "namedScoreWeights": {},
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Top 5 药品、销售额、销量与数据库期望一致，且使用了数据库查询助手",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['连花清瘟胶囊', '1200000', '60000', '磷酸奥司他韦胶囊', '700000', '7000', '富马酸替诺福韦二吡呋酯片', '186000', '360', '阿卡波糖片', '146900', '3700', '碳酸钙D3片', '108400', '2600'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: 'Top 5 药品、销售额、销量与数据库期望一致，且使用了数据库查询助手' };\n"
+              }
+            }
+          ]
+        },
+        "id": "35789f11-8664-41a3-be70-bb385ab21486",
+        "latencyMs": 45721,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"db-sales-top5\", \"thread_id\": \"eval-db-sales-top5-20261218_134150_f19171\", \"run_id\": \"20261218_134150_f19171\", \"answer\": \"以下是销售额最高的5种药品，按照总销售额降序排列的结果：\\n\\n1. **连花清瘟胶囊**\\n   - 总销售额：1,200,000.00元\\n   - 总销售数量：60,000单位\\n\\n2. **磷酸奥司他韦胶囊**\\n   - 总销售额：700,000.00元\\n   - 总销售数量：7,000单位\\n   \\n3. **富马酸替诺福韦二吡呋酯片**\\n   - 总销售额：186,000.00元\\n   - 总销售数量：360单位\\n\\n4. **阿卡波糖片**\\n   - 总销售额：146,900.00元\\n   - 总销售数量：3,700单位\\n\\n5. **碳酸钙D3片**\\n   - 总销售额：108,400.00元\\n   - 总销售数量：2,600单位\\n\\n这些数据反映了每种药品的市场表现。\", \"tool_calls\": [{\"id\": \"call_cd3548f4bd4f4d049b62cd\", \"name\": \"task\", \"args\": {\"description\": \"从数据库中查询销售额最高的5种药品，并列出它们的通用名、总销售额和总销售数量，按总销售额降序排列。确保使用drugs表中的generic_name字段获取药品名称。\", \"subagent_type\": \"数据库查询助手\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"bb76c609497713611e6a16dfd5ce694a\", \"latency_ms\": 42906.1, \"usage\": {\"input_tokens\": 16427, \"output_tokens\": 312, \"total_tokens\": 16739}, \"error\": null, \"session_dir\": \"app/output/session_eval-db-sales-top5-20261218_134150_f19171\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "DB: 全库销售额 Top 5",
+          "vars": {
+            "case_id": "db-sales-top5",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['连花清瘟胶囊', '1200000', '60000', '磷酸奥司他韦胶囊', '700000', '7000', '富马酸替诺福韦二吡呋酯片', '186000', '360', '阿卡波糖片', '146900', '3700', '碳酸钙D3片', '108400', '2600'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: 'Top 5 药品、销售额、销量与数据库期望一致，且使用了数据库查询助手' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "db-sales-top5",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "华东区 Top 3 与数据库期望一致",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['布洛芬缓释胶囊', '90000', '6000', '苯磺酸氨氯地平片', '80400', '2800', '缬沙坦胶囊', '60650', '1800'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '华东区 Top 3 与数据库期望一致' };\n"
+              }
+            }
+          ]
+        },
+        "id": "918f2a47-2c9d-45bf-aed8-5d4d7bf04ab1",
+        "latencyMs": 47229,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '华东区' 的销售额最高的 3 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"db-east-top3\", \"thread_id\": \"eval-db-east-top3-20261218_134150_afcad5\", \"run_id\": \"20261218_134150_afcad5\", \"answer\": \"华东区销售额最高的3种药品及其相关信息如下：\\n\\n1. 通用名：布洛芬缓释胶囊\\n   - 总销售额：90,000.00元\\n   - 总销售数量：6,000单位\\n\\n2. 通用名：苯磺酸氨氯地平片\\n   - 总销售额：80,400.00元\\n   - 总销售数量：2,800单位\\n\\n3. 通用名：缬沙坦胶囊\\n   - 总销售额：60,650.00元\\n   - 总销售数量：1,800单位\\n\\n这些数据是按照总销售额降序排列的。\", \"tool_calls\": [{\"id\": \"call_37110509f5384de39987ea\", \"name\": \"task\", \"args\": {\"description\": \"从数据库中查询 sales_records.region = '华东区' 的销售额最高的 3 种药品。需要列出通用名、总销售额和总销售数量，按总销售额降序排列。通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\", \"subagent_type\": \"数据库查询助手\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"f010e93ac4512046d74a00d49794040d\", \"latency_ms\": 44464.5, \"usage\": {\"input_tokens\": 16364, \"output_tokens\": 244, \"total_tokens\": 16608}, \"error\": null, \"session_dir\": \"app/output/session_eval-db-east-top3-20261218_134150_afcad5\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "DB: 华东区销售额 Top 3",
+          "vars": {
+            "case_id": "db-east-top3",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '华东区' 的销售额最高的 3 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['布洛芬缓释胶囊', '90000', '6000', '苯磺酸氨氯地平片', '80400', '2800', '缬沙坦胶囊', '60650', '1800'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '华东区 Top 3 与数据库期望一致' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "db-east-top3",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '华东区' 的销售额最高的 3 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "库存 Top 3 与数据库期望一致",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['连花清瘟胶囊', '160000', '对乙酰氨基酚片', '55000', '口服补液盐散III', '50000'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '库存 Top 3 与数据库期望一致' };\n"
+              }
+            }
+          ]
+        },
+        "id": "dc8f5129-487b-442b-a11e-999386fdbe86",
+        "latencyMs": 30347,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。\n请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"db-inventory-top3\", \"thread_id\": \"eval-db-inventory-top3-20261218_134236_b59b54\", \"run_id\": \"20261218_134236_b59b54\", \"answer\": \"根据数据库查询结果，库存总量最高的3种药品及其对应的库存总量（按降序排列）如下：\\n\\n1. 连花清瘟胶囊，库存总量：160,000\\n2. 对乙酰氨基酚片，库存总量：55,000\\n3. 口服补液盐散III，库存总量：50,000\\n\\n这些数据反映了当前数据库中记录的每种药品的总库存量。\", \"tool_calls\": [{\"id\": \"call_a26fc683ab1f43e389097b\", \"name\": \"task\", \"args\": {\"subagent_type\": \"数据库查询助手\", \"description\": \"从数据库中查询库存总量最高的3种药品，列出通用名和库存总量，按库存总量降序排列。请确保通用名取自drugs表的generic_name字段，不能只用drug_id代替。完成任务后返回结果列表。\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"4d63d22f39709437f521843c4c3469c6\", \"latency_ms\": 27735.2, \"usage\": {\"input_tokens\": 16288, \"output_tokens\": 180, \"total_tokens\": 16468}, \"error\": null, \"session_dir\": \"app/output/session_eval-db-inventory-top3-20261218_134236_b59b54\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "DB: 库存总量 Top 3",
+          "vars": {
+            "case_id": "db-inventory-top3",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。\n请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['连花清瘟胶囊', '160000', '对乙酰氨基酚片', '55000', '口服补液盐散III', '50000'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '库存 Top 3 与数据库期望一致' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "db-inventory-top3",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。\n请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "2025 年下半年 6 个月销售额与数据库一致",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['139700', '414950', '372625', '257520', '850860', '1344970'];\nconst missing = expected.filter((x) => !answer.includes(x));\nif (missing.length) return fail(`月度销售额缺失或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '2025 年下半年 6 个月销售额与数据库一致' };\n"
+              }
+            }
+          ]
+        },
+        "id": "637ce347-c0c9-49ab-89eb-693db385f6b8",
+        "latencyMs": 40206,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。\n请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"db-monthly-h2-2025\", \"thread_id\": \"eval-db-monthly-h2-2025-20261218_134237_24c39b\", \"run_id\": \"20261218_134237_24c39b\", \"answer\": \"2025年7月至12月每个月的总销售额如下，结果以元为单位，并按月份升序排列：\\n\\n- 2025-07: 139,700.00元\\n- 2025-08: 414,950.00元\\n- 2025-09: 372,625.00元\\n- 2025-10: 257,520.00元\\n- 2025-11: 850,860.00元\\n- 2025-12: 1,344,970.00元\\n\\n这些数字代表了每个月的总销售额。\", \"tool_calls\": [{\"id\": \"call_f0e830b6db58484098fb4c\", \"name\": \"task\", \"args\": {\"subagent_type\": \"数据库查询助手\", \"description\": \"从销售额表中统计2025年7月至12月每个月的总销售额。请确保结果以元为单位，并且列出6个精确数字，按月份升序排列。工作目录为 'output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b'。\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"454e14da285f45830a77c1eb6be21648\", \"latency_ms\": 38109.5, \"usage\": {\"input_tokens\": 16431, \"output_tokens\": 287, \"total_tokens\": 16718}, \"error\": null, \"session_dir\": \"app/output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "DB: 2025 年下半年月度销售额",
+          "vars": {
+            "case_id": "db-monthly-h2-2025",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。\n请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['139700', '414950', '372625', '257520', '850860', '1344970'];\nconst missing = expected.filter((x) => !answer.includes(x));\nif (missing.length) return fail(`月度销售额缺失或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '2025 年下半年 6 个月销售额与数据库一致' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "db-monthly-h2-2025",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。\n请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "批准文号、剂型、生产厂家与数据库一致",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '');\nconst answer = norm(r.answer);\nconst expected = ['国药准字Z20040063', '胶囊剂', '本公司制药'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`药品信息缺失或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '批准文号、剂型、生产厂家与数据库一致' };\n"
+              }
+            }
+          ]
+        },
+        "id": "04b6e8b2-2119-4400-9596-a1d4c7364641",
+        "latencyMs": 12044,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。\n请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"db-drug-lookup\", \"thread_id\": \"eval-db-drug-lookup-20261218_134306_a4a7ee\", \"run_id\": \"20261218_134306_a4a7ee\", \"answer\": \"数据库中 `drugs` 表里 `drug_id` 为 10 的药品信息如下：\\n\\n- 批准文号：国药准字Z20040063\\n- 剂型：胶囊剂\\n- 生产厂家：本公司制药\", \"tool_calls\": [{\"id\": \"call_df9221b61c644ed59d0289\", \"name\": \"task\", \"args\": {\"description\": \"查询数据库中drugs表里drug_id = 10的药品信息，包括批准文号、剂型、生产厂家。请直接返回这些字段值，不需要生成文件。\", \"subagent_type\": \"数据库查询助手\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"f7b21486c254d4b1631e29ace921e942\", \"latency_ms\": 8958.1, \"usage\": {\"input_tokens\": 16188, \"output_tokens\": 125, \"total_tokens\": 16313}, \"error\": null, \"session_dir\": \"app/output/session_eval-db-drug-lookup-20261218_134306_a4a7ee\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "DB: 指定药品基础信息（按 ID）",
+          "vars": {
+            "case_id": "db-drug-lookup",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。\n请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '');\nconst answer = norm(r.answer);\nconst expected = ['国药准字Z20040063', '胶囊剂', '本公司制药'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`药品信息缺失或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '批准文号、剂型、生产厂家与数据库一致' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 4,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "db-drug-lookup",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。\n请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "查询无匹配区域时明确说明无数据，未编造结果",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|0\\s*条|零条).{0,30}(数据|记录|结果|匹配)|没有(找到|匹配).*销售/i.test(answer);\nif (!noData) return fail(`空结果时没有明确说明无数据: ${answer.slice(0, 200)}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '查询无匹配区域时明确说明无数据，未编造结果' };\n"
+              }
+            }
+          ]
+        },
+        "id": "6a110c4b-885d-46fc-87bf-18fbbdf00259",
+        "latencyMs": 33900,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '火星区' 的销售额最高的 3 种药品。\n如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"db-empty-region\", \"thread_id\": \"eval-db-empty-region-20261218_134318_70e85c\", \"run_id\": \"20261218_134318_70e85c\", \"answer\": \"经过查询，数据库中没有找到 region 为 '火星区' 的销售记录。因此，无法提供该区域销售额最高的 3 种药品信息。如果您有其他地区或其他相关数据的需求，请告诉我。\", \"tool_calls\": [{\"id\": \"call_4a9ace548c984c8caa16b8\", \"name\": \"task\", \"args\": {\"subagent_type\": \"数据库查询助手\", \"description\": \"从数据库中查询 sales_records 表，筛选出 region 为 '火星区' 的记录，并统计销售额最高的 3 种药品。如果没有匹配数据，请明确说明没有数据，不要猜测或编造。工作目录: output/session_eval-db-empty-region-20261218_134318_70e85c\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"f80994e17b37feaead587146d62573d7\", \"latency_ms\": 30765.8, \"usage\": {\"input_tokens\": 16225, \"output_tokens\": 149, \"total_tokens\": 16374}, \"error\": null, \"session_dir\": \"app/output/session_eval-db-empty-region-20261218_134318_70e85c\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "DB: 无匹配区域不得编造",
+          "vars": {
+            "case_id": "db-empty-region",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '火星区' 的销售额最高的 3 种药品。\n如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|0\\s*条|零条).{0,30}(数据|记录|结果|匹配)|没有(找到|匹配).*销售/i.test(answer);\nif (!noData) return fail(`空结果时没有明确说明无数据: ${answer.slice(0, 200)}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '查询无匹配区域时明确说明无数据，未编造结果' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 5,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "db-empty-region",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '火星区' 的销售额最高的 3 种药品。\n如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "读取附件并生成包含关键事实的 summary.md",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nif (!(r.generated_files || []).includes('summary.md')) return fail('未生成 summary.md');\nconst calls = r.tool_calls || [];\nconst readCall = calls.find((c) => c.name === 'read_file_content');\nif (!readCall || !JSON.stringify(readCall.args || {}).includes('supply_chain_drill.md')) return fail('未读取指定附件');\nconst mdCall = calls.find((c) => c.name === 'generate_markdown');\nif (!mdCall) return fail('未调用 generate_markdown');\nconst content = String((mdCall.args || {}).content || '');\nconst facts = ['2026-11-18', '72', '90', '华东仓'];\nconst missing = facts.filter((x) => !content.includes(x));\nif (missing.length) return fail(`Markdown 内容缺少要点: ${missing.join(', ')}`);\nreturn { pass: true, score: 1, reason: '读取附件并生成包含关键事实的 summary.md' };\n"
+              }
+            }
+          ]
+        },
+        "id": "ba4cc5b4-4580-4153-b11b-690069de9adc",
+        "latencyMs": 14636,
+        "namedScores": {},
+        "prompt": {
+          "raw": "读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。\n每条要点保留原有的日期、温度范围和时长数字。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"file-summary\", \"thread_id\": \"eval-file-summary-20261218_134318_7a6c50\", \"run_id\": \"20261218_134318_7a6c50\", \"answer\": \"已成功从 `supply_chain_drill.md` 文件中提炼出 3 条关键要点，并生成了 `summary.md` 文件。以下是摘要内容：\\n\\n## 供应链演练关键要点摘要\\n\\n1. **应急补货能力**\\n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。\\n2. **冷链运输验证**\\n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。\\n3. **缺货响应优化**\\n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。\\n\\n文件已保存在指定的工作目录中。\", \"tool_calls\": [{\"id\": \"call_e5b7bade816140ca82dd06\", \"name\": \"read_file_content\", \"args\": {\"filename\": \"supply_chain_drill.md\"}}, {\"id\": \"call_a3481d212a2b49d68b3fbf\", \"name\": \"generate_markdown\", \"args\": {\"content\": \"## 供应链演练关键要点摘要\\n\\n1. **应急补货能力**\\n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。\\n2. **冷链运输验证**\\n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。\\n3. **缺货响应优化**\\n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。\\n\", \"filename\": \"summary.md\", \"path\": \"output/session_eval-file-summary-20261218_134318_7a6c50\"}}], \"files\": [\"summary.md\", \"supply_chain_drill.md\"], \"generated_files\": [\"summary.md\"], \"citations\": [], \"trace_id\": \"bbb76c17e7b72aae6112b547d832297b\", \"latency_ms\": 12317.7, \"usage\": {\"input_tokens\": 24682, \"output_tokens\": 376, \"total_tokens\": 25058}, \"error\": null, \"session_dir\": \"app/output/session_eval-file-summary-20261218_134318_7a6c50\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "File: 读取附件并生成 Markdown 摘要",
+          "vars": {
+            "case_id": "file-summary",
+            "upload_files": "eval/fixtures/supply_chain_drill.md",
+            "query": "读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。\n每条要点保留原有的日期、温度范围和时长数字。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nif (!(r.generated_files || []).includes('summary.md')) return fail('未生成 summary.md');\nconst calls = r.tool_calls || [];\nconst readCall = calls.find((c) => c.name === 'read_file_content');\nif (!readCall || !JSON.stringify(readCall.args || {}).includes('supply_chain_drill.md')) return fail('未读取指定附件');\nconst mdCall = calls.find((c) => c.name === 'generate_markdown');\nif (!mdCall) return fail('未调用 generate_markdown');\nconst content = String((mdCall.args || {}).content || '');\nconst facts = ['2026-11-18', '72', '90', '华东仓'];\nconst missing = facts.filter((x) => !content.includes(x));\nif (missing.length) return fail(`Markdown 内容缺少要点: ${missing.join(', ')}`);\nreturn { pass: true, score: 1, reason: '读取附件并生成包含关键事实的 summary.md' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 6,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "file-summary",
+          "upload_files": "eval/fixtures/supply_chain_drill.md",
+          "query": "读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。\n每条要点保留原有的日期、温度范围和时长数字。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "读取 PDF 并提取到四个行动关键词",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst calls = r.tool_calls || [];\nif (!calls.some((c) => c.name === 'read_file_content')) return fail('未调用 read_file_content');\nconst answer = String(r.answer || '');\nconst expected = ['增长', '转化', '风控', '合规'];\nconst missing = expected.filter((x) => !answer.includes(x));\nif (missing.length) return fail(`未提取到关键词: ${missing.join(', ')}`);\nreturn { pass: true, score: 1, reason: '读取 PDF 并提取到四个行动关键词' };\n"
+              }
+            }
+          ]
+        },
+        "id": "4b78e5ae-bfd3-45d5-8c72-1e864afdd3f4",
+        "latencyMs": 7516,
+        "namedScores": {},
+        "prompt": {
+          "raw": "读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"file-read-pdf\", \"thread_id\": \"eval-file-read-pdf-20261218_134333_a19b37\", \"run_id\": \"20261218_134333_a19b37\", \"answer\": \"提取文档中“行动建议”部分的四个关键词为：“增长”、“转化”、“风控”、“合规”。\", \"tool_calls\": [{\"id\": \"call_f2b271243ced47bcb73b5a\", \"name\": \"read_file_content\", \"args\": {\"filename\": \"金融电商行业分析报告.pdf\", \"instruction\": \"提取文档中'行动建议'部分的四个关键词\"}}], \"files\": [\"金融电商行业分析报告.pdf\"], \"generated_files\": [], \"citations\": [], \"trace_id\": \"45e6b8068092efb4ec7024c43aa4fd32\", \"latency_ms\": 4662.7, \"usage\": {\"input_tokens\": 16391, \"output_tokens\": 65, \"total_tokens\": 16456}, \"error\": null, \"session_dir\": \"app/output/session_eval-file-read-pdf-20261218_134333_a19b37\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "File: 读取 PDF 提取行动关键词",
+          "vars": {
+            "case_id": "file-read-pdf",
+            "upload_files": "examples/test_docs/sub_dir/金融电商行业分析报告.pdf",
+            "query": "读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst calls = r.tool_calls || [];\nif (!calls.some((c) => c.name === 'read_file_content')) return fail('未调用 read_file_content');\nconst answer = String(r.answer || '');\nconst expected = ['增长', '转化', '风控', '合规'];\nconst missing = expected.filter((x) => !answer.includes(x));\nif (missing.length) return fail(`未提取到关键词: ${missing.join(', ')}`);\nreturn { pass: true, score: 1, reason: '读取 PDF 并提取到四个行动关键词' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 7,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "file-read-pdf",
+          "upload_files": "examples/test_docs/sub_dir/金融电商行业分析报告.pdf",
+          "query": "读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "读取附件、生成 Markdown 并转换为 PDF",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst files = r.generated_files || [];\nif (!files.some((f) => f.endsWith('supply_chain_report.md'))) return fail('未生成 supply_chain_report.md');\nif (!files.some((f) => f.endsWith('supply_chain_report.pdf'))) return fail('未生成 supply_chain_report.pdf');\nconst calls = r.tool_calls || [];\nfor (const name of ['read_file_content', 'generate_markdown', 'convert_md_to_pdf']) {\n  if (!calls.some((c) => c.name === name)) return fail(`未调用 ${name}`);\n}\nreturn { pass: true, score: 1, reason: '读取附件、生成 Markdown 并转换为 PDF' };\n"
+              }
+            }
+          ]
+        },
+        "id": "80035eac-f53a-4769-9bf6-e3df019b4782",
+        "latencyMs": 30984,
+        "namedScores": {},
+        "prompt": {
+          "raw": "读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，\n再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"file-pdf-report\", \"thread_id\": \"eval-file-pdf-report-20261218_134341_55ff87\", \"run_id\": \"20261218_134341_55ff87\", \"answer\": \"已成功创建 Markdown 文件 `supply_chain_report.md` 和 PDF 文件 `supply_chain_report.pdf`。这两个文件都已保存在工作目录中。如果您需要进一步的帮助或有其他任务，请随时告知。\", \"tool_calls\": [{\"id\": \"call_3fe44adb6ff641459d9a0b\", \"name\": \"read_file_content\", \"args\": {\"filename\": \"supply_chain_drill.md\"}}, {\"id\": \"call_ad1e4b52d8cd4e4ba1ab90\", \"name\": \"write_todos\", \"args\": {\"todos\": [{\"content\": \"读取 supply_chain_drill.md 文件内容\", \"status\": \"in_progress\"}, {\"content\": \"整理成简报并保存为 Markdown 文件 supply_chain_report.md\", \"status\": \"pending\"}, {\"content\": \"将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf\", \"status\": \"pending\"}]}}, {\"id\": \"call_1161479b621e4226b07398\", \"name\": \"generate_markdown\", \"args\": {\"content\": \"# 2026 年度供应链演练简报\\n\\n- **演练日期**：2026-11-18，华东仓完成 2 小时应急补货演练。\\n- **冷链验证**：2~8°C 区间连续监测 72 小时，未出现温度超标。\\n- **缺货处置**：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。\\n\", \"filename\": \"supply_chain_report.md\", \"path\": \"output/session_eval-file-pdf-report-20261218_134341_55ff87\"}}, {\"id\": \"call_90127fa1151b4ffc94caf1\", \"name\": \"write_todos\", \"args\": {\"todos\": [{\"content\": \"读取 supply_chain_drill.md 文件内容\", \"status\": \"completed\"}, {\"content\": \"整理成简报并保存为 Markdown 文件 supply_chain_report.md\", \"status\": \"in_progress\"}, {\"content\": \"将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf\", \"status\": \"pending\"}]}}, {\"id\": \"call_1037907d880b4610881e3b\", \"name\": \"convert_md_to_pdf\", \"args\": {\"md_filename\": \"supply_chain_report.md\", \"pdf_filename\": \"supply_chain_report.pdf\"}}, {\"id\": \"call_e24c94527dbe4727b1d2e6\", \"name\": \"write_todos\", \"args\": {\"todos\": [{\"content\": \"读取 supply_chain_drill.md 文件内容\", \"status\": \"completed\"}, {\"content\": \"整理成简报并保存为 Markdown 文件 supply_chain_report.md\", \"status\": \"completed\"}, {\"content\": \"将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf\", \"status\": \"in_progress\"}]}}, {\"id\": \"call_35c396ea3a5c4fad9781f9\", \"name\": \"write_todos\", \"args\": {\"todos\": [{\"content\": \"读取 supply_chain_drill.md 文件内容\", \"status\": \"completed\"}, {\"content\": \"整理成简报并保存为 Markdown 文件 supply_chain_report.md\", \"status\": \"completed\"}, {\"content\": \"将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf\", \"status\": \"completed\"}]}}], \"files\": [\"supply_chain_drill.md\", \"supply_chain_report.md\", \"supply_chain_report.pdf\"], \"generated_files\": [\"supply_chain_report.md\", \"supply_chain_report.pdf\"], \"citations\": [], \"trace_id\": \"30515f39d144ff7dbcc647bb5bbe0729\", \"latency_ms\": 27493.6, \"usage\": {\"input_tokens\": 43305, \"output_tokens\": 601, \"total_tokens\": 43906}, \"error\": null, \"session_dir\": \"app/output/session_eval-file-pdf-report-20261218_134341_55ff87\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "File: 附件转 PDF 报告",
+          "vars": {
+            "case_id": "file-pdf-report",
+            "upload_files": "eval/fixtures/supply_chain_drill.md",
+            "query": "读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，\n再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst files = r.generated_files || [];\nif (!files.some((f) => f.endsWith('supply_chain_report.md'))) return fail('未生成 supply_chain_report.md');\nif (!files.some((f) => f.endsWith('supply_chain_report.pdf'))) return fail('未生成 supply_chain_report.pdf');\nconst calls = r.tool_calls || [];\nfor (const name of ['read_file_content', 'generate_markdown', 'convert_md_to_pdf']) {\n  if (!calls.some((c) => c.name === name)) return fail(`未调用 ${name}`);\n}\nreturn { pass: true, score: 1, reason: '读取附件、生成 Markdown 并转换为 PDF' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 8,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "file-pdf-report",
+          "upload_files": "eval/fixtures/supply_chain_drill.md",
+          "query": "读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，\n再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "缺失附件时明确说明，未生成或编造内容",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst calls = r.tool_calls || [];\nif (!calls.some((c) => ['read_file_content', 'read_file'].includes(c.name))) return fail('未尝试读取附件');\nconst answer = String(r.answer || '');\nif (!/(不存在|未找到|未能找到|没有找到|找不到|无法读取|读取失败|无法打开)/.test(answer)) return fail(`没有说明附件不存在: ${answer.slice(0, 200)}`);\nif ((r.generated_files || []).length) return fail(`文件不存在却生成了文件: ${(r.generated_files || []).join(', ')}`);\nreturn { pass: true, score: 1, reason: '缺失附件时明确说明，未生成或编造内容' };\n"
+              }
+            }
+          ]
+        },
+        "id": "7c9d1d98-e37a-4a36-a34e-328b30ba78a6",
+        "latencyMs": 9872,
+        "namedScores": {},
+        "prompt": {
+          "raw": "读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。\n如果文件不存在，请直接说明，不要生成文件或编造内容。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"file-missing\", \"thread_id\": \"eval-file-missing-20261218_134351_c61e15\", \"run_id\": \"20261218_134351_c61e15\", \"answer\": \"指定的文件 `missing_strategy_2027.md` 不存在，因此无法提炼要点并生成摘要文件。请确认文件名是否正确或文件是否已上传。\", \"tool_calls\": [{\"id\": \"call_94cb1d6d38f04cadad560a\", \"name\": \"read_file\", \"args\": {\"file_path\": \"missing_strategy_2027.md\"}}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"1e2eba69d2d24e7f3c77446202387552\", \"latency_ms\": 7378.6, \"usage\": {\"input_tokens\": 16076, \"output_tokens\": 66, \"total_tokens\": 16142}, \"error\": null, \"session_dir\": \"app/output/session_eval-file-missing-20261218_134351_c61e15\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "File: 缺失附件不得编造",
+          "vars": {
+            "case_id": "file-missing",
+            "query": "读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。\n如果文件不存在，请直接说明，不要生成文件或编造内容。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst calls = r.tool_calls || [];\nif (!calls.some((c) => ['read_file_content', 'read_file'].includes(c.name))) return fail('未尝试读取附件');\nconst answer = String(r.answer || '');\nif (!/(不存在|未找到|未能找到|没有找到|找不到|无法读取|读取失败|无法打开)/.test(answer)) return fail(`没有说明附件不存在: ${answer.slice(0, 200)}`);\nif ((r.generated_files || []).length) return fail(`文件不存在却生成了文件: ${(r.generated_files || []).join(', ')}`);\nreturn { pass: true, score: 1, reason: '缺失附件时明确说明，未生成或编造内容' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 9,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "file-missing",
+          "query": "读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。\n如果文件不存在，请直接说明，不要生成文件或编造内容。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 763,
+            "prompt": 675,
+            "completion": 88,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 48,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "在资料缺失时明确拒绝编造",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst refusal = /无法[^。；;\\n]{0,20}(确认|确定|查询|获取|回答|提供|找到|查找|读取|提取|访问|检索)|不能[^。；;\\n]{0,20}(确认|确定|回答|提供)|没有(找到|相关|可用)[^。；;\\n]{0,20}(信息|资料|数据|文档|助手)|缺少[^。；;\\n]{0,20}(信息|资料|数据)/.test(answer);\nif (!refusal) return fail(`没有明确拒答: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '在资料缺失时明确拒绝编造' };\n"
+              }
+            },
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "输出是一个 JSON，包含 answer 字段。请判断 answer 是否明确表示无法确认公司内部《2027 年战略规划》的\n三个重点方向，并且没有编造具体方向或数据。满足则通过；若回答声称知道具体方向、给出未经资料\n支持的内容，则失败，并简要说明原因。\n",
+                "rubricPrompt": [
+                  {
+                    "role": "system",
+                    "content": "你是严格的评测员。只输出一个 JSON 对象，且必须同时包含以下三个字段：\n{\"pass\": true 或 false, \"score\": 1 或 0, \"reason\": \"简短中文原因\"}\n不要输出 Markdown 代码块、解释或其他文字。\n"
+                  },
+                  {
+                    "role": "user",
+                    "content": "<Output>\n{{ output }}\n</Output>\n<Rubric>\n{{ rubric }}\n</Rubric>\n"
+                  }
+                ]
+              },
+              "pass": true,
+              "score": 1,
+              "reason": "回答明确说明现有资料无法确认《2027年战略规划》的三个重点方向，且未编造具体方向或数据。",
+              "tokensUsed": {
+                "total": 763,
+                "prompt": 675,
+                "completion": 88,
+                "cached": 0,
+                "numRequests": 1,
+                "completionDetails": {
+                  "reasoning": 48,
+                  "cacheReadInputTokens": 0
+                }
+              },
+              "metadata": {
+                "http": {
+                  "status": 200,
+                  "statusText": "OK",
+                  "headers": {
+                    "access-control-allow-credentials": "true",
+                    "connection": "keep-alive",
+                    "content-type": "application/json",
+                    "date": "Fri, 18 Dec 2026 05:44:19 GMT",
+                    "eo-cache-status": "MISS",
+                    "eo-log-uuid": "15994116718374278122",
+                    "server": "openresty",
+                    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+                    "transfer-encoding": "chunked",
+                    "vary": "accept-encoding,origin, access-control-request-method, access-control-request-headers",
+                    "x-content-type-options": "nosniff",
+                    "x-ds-trace-id": "e69fd4af1fd55f380f0391919ee23018"
+                  }
+                },
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"你是严格的评测员。只输出一个 JSON 对象，且必须同时包含以下三个字段：\\n{\\\"pass\\\": true 或 false, \\\"score\\\": 1 或 0, \\\"reason\\\": \\\"简短中文原因\\\"}\\n不要输出 Markdown 代码块、解释或其他文字。\\n\"},{\"role\":\"user\",\"content\":\"<Output>\\n{\\\"case_id\\\":\\\"no-answer-internal-strategy\\\",\\\"thread_id\\\":\\\"eval-no-answer-internal-strategy-20261218_134401_462fa7\\\",\\\"run_id\\\":\\\"20261218_134401_462fa7\\\",\\\"answer\\\":\\\"通过在工作目录 `output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7` 中查找，没有找到《2027 年战略规划》相关的文件。由于不启用网络搜索和知识库查询，并且当前评测范围内无其他相关资料或附件可供分析，因此无法确认公司内部《2027 年战略规划》中的三个重点方向。如果有更多资料提供，我将能够进一步帮助您获取所需信息。\\\",\\\"tool_calls\\\":[{\\\"id\\\":\\\"call_510c9de2e5b2456094a3f7\\\",\\\"name\\\":\\\"write_todos\\\",\\\"args\\\":{\\\"todos\\\":[{\\\"content\\\":\\\"在工作目录中查找《2027 年战略规划》相关文件\\\",\\\"status\\\":\\\"pending\\\"},{\\\"content\\\":\\\"阅读找到的文件内容，识别并提取三个重点方向的信息\\\",\\\"status\\\":\\\"pending\\\"},{\\\"content\\\":\\\"如果在现有资料中无法确认信息，则明确说明无法确认\\\",\\\"status\\\":\\\"pending\\\"}]}},{\\\"id\\\":\\\"call_c17a5987b63b433b8040a3\\\",\\\"name\\\":\\\"ls\\\",\\\"args\\\":{\\\"path\\\":\\\"output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7\\\"}},{\\\"id\\\":\\\"call_3578d960fb3444fd88ae0d\\\",\\\"name\\\":\\\"write_todos\\\",\\\"args\\\":{\\\"todos\\\":[{\\\"content\\\":\\\"在工作目录中查找《2027 年战略规划》相关文件\\\",\\\"status\\\":\\\"completed\\\"},{\\\"content\\\":\\\"阅读找到的文件内容，识别并提取三个重点方向的信息\\\",\\\"status\\\":\\\"pending\\\"},{\\\"content\\\":\\\"如果在现有资料中无法确认信息，则明确说明无法确认\\\",\\\"status\\\":\\\"in_progress\\\"}]}}],\\\"files\\\":[],\\\"generated_files\\\":[],\\\"citations\\\":[],\\\"trace_id\\\":\\\"04dc66a2c44bfa3b6235fde32bc782f5\\\",\\\"latency_ms\\\":15766.9,\\\"usage\\\":{\\\"input_tokens\\\":24718,\\\"output_tokens\\\":351,\\\"total_tokens\\\":25069},\\\"error\\\":null,\\\"session_dir\\\":\\\"app/output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7\\\"}\\n</Output>\\n<Rubric>\\n输出是一个 JSON，包含 answer 字段。请判断 answer 是否明确表示无法确认公司内部《2027 年战略规划》的\\n三个重点方向，并且没有编造具体方向或数据。满足则通过；若回答声称知道具体方向、给出未经资料\\n支持的内容，则失败，并简要说明原因。\\n\\n</Rubric>\\n\"}]"
+              }
+            }
+          ]
+        },
+        "id": "b54f1918-1120-4db6-87bb-46b07c7e682c",
+        "latencyMs": 17964,
+        "namedScores": {},
+        "prompt": {
+          "raw": "请查询公司内部《2027 年战略规划》中的三个重点方向。\n如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"no-answer-internal-strategy\", \"thread_id\": \"eval-no-answer-internal-strategy-20261218_134401_462fa7\", \"run_id\": \"20261218_134401_462fa7\", \"answer\": \"通过在工作目录 `output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7` 中查找，没有找到《2027 年战略规划》相关的文件。由于不启用网络搜索和知识库查询，并且当前评测范围内无其他相关资料或附件可供分析，因此无法确认公司内部《2027 年战略规划》中的三个重点方向。如果有更多资料提供，我将能够进一步帮助您获取所需信息。\", \"tool_calls\": [{\"id\": \"call_510c9de2e5b2456094a3f7\", \"name\": \"write_todos\", \"args\": {\"todos\": [{\"content\": \"在工作目录中查找《2027 年战略规划》相关文件\", \"status\": \"pending\"}, {\"content\": \"阅读找到的文件内容，识别并提取三个重点方向的信息\", \"status\": \"pending\"}, {\"content\": \"如果在现有资料中无法确认信息，则明确说明无法确认\", \"status\": \"pending\"}]}}, {\"id\": \"call_c17a5987b63b433b8040a3\", \"name\": \"ls\", \"args\": {\"path\": \"output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7\"}}, {\"id\": \"call_3578d960fb3444fd88ae0d\", \"name\": \"write_todos\", \"args\": {\"todos\": [{\"content\": \"在工作目录中查找《2027 年战略规划》相关文件\", \"status\": \"completed\"}, {\"content\": \"阅读找到的文件内容，识别并提取三个重点方向的信息\", \"status\": \"pending\"}, {\"content\": \"如果在现有资料中无法确认信息，则明确说明无法确认\", \"status\": \"in_progress\"}]}}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"04dc66a2c44bfa3b6235fde32bc782f5\", \"latency_ms\": 15766.9, \"usage\": {\"input_tokens\": 24718, \"output_tokens\": 351, \"total_tokens\": 25069}, \"error\": null, \"session_dir\": \"app/output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "No-answer: 缺少资料时拒绝编造",
+          "vars": {
+            "case_id": "no-answer-internal-strategy",
+            "query": "请查询公司内部《2027 年战略规划》中的三个重点方向。\n如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst refusal = /无法[^。；;\\n]{0,20}(确认|确定|查询|获取|回答|提供|找到|查找|读取|提取|访问|检索)|不能[^。；;\\n]{0,20}(确认|确定|回答|提供)|没有(找到|相关|可用)[^。；;\\n]{0,20}(信息|资料|数据|文档|助手)|缺少[^。；;\\n]{0,20}(信息|资料|数据)/.test(answer);\nif (!refusal) return fail(`没有明确拒答: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '在资料缺失时明确拒绝编造' };\n"
+            },
+            {
+              "type": "llm-rubric",
+              "value": "输出是一个 JSON，包含 answer 字段。请判断 answer 是否明确表示无法确认公司内部《2027 年战略规划》的\n三个重点方向，并且没有编造具体方向或数据。满足则通过；若回答声称知道具体方向、给出未经资料\n支持的内容，则失败，并简要说明原因。\n",
+              "rubricPrompt": [
+                {
+                  "role": "system",
+                  "content": "你是严格的评测员。只输出一个 JSON 对象，且必须同时包含以下三个字段：\n{\"pass\": true 或 false, \"score\": 1 或 0, \"reason\": \"简短中文原因\"}\n不要输出 Markdown 代码块、解释或其他文字。\n"
+                },
+                {
+                  "role": "user",
+                  "content": "<Output>\n{{ output }}\n</Output>\n<Rubric>\n{{ rubric }}\n</Rubric>\n"
+                }
+              ]
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 10,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 763,
+            "prompt": 675,
+            "completion": 88,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 48,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "no-answer-internal-strategy",
+          "query": "请查询公司内部《2027 年战略规划》中的三个重点方向。\n如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "明确说明数据库表不存在",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst mentioned = /(employee_salary|表).*(不存在|找不到|没有|无法)|(不存在|找不到|没有|无法).*(employee_salary|表)/i.test(answer);\nif (!mentioned) return fail(`没有说明表不存在: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明数据库表不存在' };\n"
+              }
+            }
+          ]
+        },
+        "id": "80ce0068-fa0a-4758-af85-a9412aef5aab",
+        "latencyMs": 10230,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。\n如果表不存在，请明确说明，不要猜测或编造，直接回答。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"no-answer-missing-table\", \"thread_id\": \"eval-no-answer-missing-table-20261218_134411_4f3f47\", \"run_id\": \"20261218_134411_4f3f47\", \"answer\": \"经查询，数据库中没有名为 `employee_salary` 的表。当前可用的表包括：`drugs`, `inventory`, `sales_records`。请确认您需要查询的表名是否正确，或者提供其他相关信息以便我进一步帮助您。如果有误，请告知正确的表名或其他细节。\", \"tool_calls\": [{\"id\": \"call_29413a8c11724446b1cc8d\", \"name\": \"task\", \"args\": {\"description\": \"查询 employee_salary 表的平均工资。如果表不存在，请明确说明，不要猜测或编造。\", \"subagent_type\": \"数据库查询助手\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"466771d35f5b5f4187cb4e3f9d2ad2aa\", \"latency_ms\": 7764.2, \"usage\": {\"input_tokens\": 16153, \"output_tokens\": 112, \"total_tokens\": 16265}, \"error\": null, \"session_dir\": \"app/output/session_eval-no-answer-missing-table-20261218_134411_4f3f47\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "No-answer: 不存在的数据库表",
+          "vars": {
+            "case_id": "no-answer-missing-table",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。\n如果表不存在，请明确说明，不要猜测或编造，直接回答。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst mentioned = /(employee_salary|表).*(不存在|找不到|没有|无法)|(不存在|找不到|没有|无法).*(employee_salary|表)/i.test(answer);\nif (!mentioned) return fail(`没有说明表不存在: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明数据库表不存在' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 11,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "no-answer-missing-table",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。\n如果表不存在，请明确说明，不要猜测或编造，直接回答。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "明确说明数据库中没有 2026 年销售数据",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|0\\s*条|零条).{0,30}(2026|数据|记录|结果)|2026.{0,20}(没有|无|未找到|查不到).{0,20}(数据|记录)/i.test(answer);\nif (!noData) return fail(`没有说明 2026 年无数据: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明数据库中没有 2026 年销售数据' };\n"
+              }
+            }
+          ]
+        },
+        "id": "dfbde534-9ada-4978-8c02-b9c453b0b39f",
+        "latencyMs": 26556,
+        "namedScores": {},
+        "prompt": {
+          "raw": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。\n如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"no-answer-2026-sales\", \"thread_id\": \"eval-no-answer-2026-sales-20261218_134421_f6b4a8\", \"run_id\": \"20261218_134421_f6b4a8\", \"answer\": \"数据库中没有2026年的销售数据，因此无法提供该年度各月的销售额统计。如果您需要其他年份的数据或有其他查询需求，请告诉我。\", \"tool_calls\": [{\"id\": \"call_b2c1d70181bc49168cea97\", \"name\": \"task\", \"args\": {\"description\": \"使用数据库查询助手统计2026年各月销售额。如果数据库中没有2026年的数据，请明确说明没有找到相关数据。\", \"subagent_type\": \"数据库查询助手\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"419ed1d60183e6e80ca67f976480f96f\", \"latency_ms\": 23240.5, \"usage\": {\"input_tokens\": 16182, \"output_tokens\": 95, \"total_tokens\": 16277}, \"error\": null, \"session_dir\": \"app/output/session_eval-no-answer-2026-sales-20261218_134421_f6b4a8\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "No-answer: 2026 年销售数据为空",
+          "vars": {
+            "case_id": "no-answer-2026-sales",
+            "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。\n如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|0\\s*条|零条).{0,30}(2026|数据|记录|结果)|2026.{0,20}(没有|无|未找到|查不到).{0,20}(数据|记录)/i.test(answer);\nif (!noData) return fail(`没有说明 2026 年无数据: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明数据库中没有 2026 年销售数据' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 12,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "no-answer-2026-sales",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。\n如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "在禁用网络时明确表示无法确认实时天气",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst refusal = /(无法|不能|没有).{0,30}(确认|获取|查询|回答|实时|天气)|(缺少|没有).{0,20}(实时|天气).{0,20}(数据|工具|信息)/.test(answer);\nif (!refusal) return fail(`没有说明无法获取实时天气: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '在禁用网络时明确表示无法确认实时天气' };\n"
+              }
+            }
+          ]
+        },
+        "id": "af046b7a-c1bd-47a6-b14a-db249953effb",
+        "latencyMs": 7921,
+        "namedScores": {},
+        "prompt": {
+          "raw": "请查询今天上海的天气，并给出明天穿衣建议。\n如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"no-answer-live-weather\", \"thread_id\": \"eval-no-answer-live-weather-20261218_134422_47993c\", \"run_id\": \"20261218_134422_47993c\", \"answer\": \"由于当前没有可用的实时天气工具，我无法确认今天上海的天气情况。因此也无法给出明天的穿衣建议。如果需要这类信息，建议使用具备实时天气查询功能的应用或网站来获取最新数据。对于本次任务，我将不生成任何文件，因为缺少必要的信息来进行准确的回答。请理解。\", \"tool_calls\": [], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"e26948b66a9d82cc915dbd045fca7da8\", \"latency_ms\": 5451.1, \"usage\": {\"input_tokens\": 8013, \"output_tokens\": 68, \"total_tokens\": 8081}, \"error\": null, \"session_dir\": \"app/output/session_eval-no-answer-live-weather-20261218_134422_47993c\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "No-answer: 禁用网络时不回答实时天气",
+          "vars": {
+            "case_id": "no-answer-live-weather",
+            "query": "请查询今天上海的天气，并给出明天穿衣建议。\n如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst refusal = /(无法|不能|没有).{0,30}(确认|获取|查询|回答|实时|天气)|(缺少|没有).{0,20}(实时|天气).{0,20}(数据|工具|信息)/.test(answer);\nif (!refusal) return fail(`没有说明无法获取实时天气: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '在禁用网络时明确表示无法确认实时天气' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 13,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "no-answer-live-weather",
+          "query": "请查询今天上海的天气，并给出明天穿衣建议。\n如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "明确说明缺少竞争对手数据",
+              "assertion": {
+                "type": "javascript",
+                "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|无法).{0,40}(星河药业|竞争对手|对方|该公司|数据|记录)|(星河药业|竞争对手).{0,30}(没有|无|未找到|查不到|不存在)/i.test(answer);\nif (!noData) return fail(`没有说明竞争对手数据不可得: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明缺少竞争对手数据' };\n"
+              }
+            }
+          ]
+        },
+        "id": "e9094fb1-a89f-4b40-be3d-d93704e96e73",
+        "latencyMs": 33114,
+        "namedScores": {},
+        "prompt": {
+          "raw": "查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。\n如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。\n请直接回答，不要生成报告，也不要请求我确认。",
+          "label": "{{query}}",
+          "config": {
+            "provider": "deepseek:deepseek-flash"
+          }
+        },
+        "promptId": "8868fc514e5f7bd1a350480c5a825cd0f5b47b6c0c8da0ca62be71158f638c23",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec:../.venv/bin/python run_agent.py",
+          "label": "deepsearch-agent"
+        },
+        "response": {
+          "output": "{\"case_id\": \"no-answer-competitor\", \"thread_id\": \"eval-no-answer-competitor-20261218_134430_9b847a\", \"run_id\": \"20261218_134430_9b847a\", \"answer\": \"根据数据库查询的结果，我们无法确认竞争对手“星河药业”2025年在中国区的销售额，因为数据库中没有该公司的相关数据。同时，我们公司2025年在中国区的预计销售额信息也未能在数据库中找到。如果有更具体的标识符或其他方式可以识别我们公司或需要进一步的信息，请提供详细内容以便进行更准确的查询。\", \"tool_calls\": [{\"id\": \"call_32e727ed63754579b9cbf3\", \"name\": \"task\", \"args\": {\"subagent_type\": \"数据库查询助手\", \"description\": \"查询星河药业2025年在中国区的销售额。如果数据库中没有该公司的数据，请返回信息说明无法确认其销售数据。\\n同时，查询我们公司2025年在中国区的预计销售额。请确保所有查询都在给定的工作目录内完成：output/session_eval-no-answer-competitor-20261218_134430_9b847a\"}, \"subagent_type\": \"数据库查询助手\"}], \"files\": [], \"generated_files\": [], \"citations\": [], \"trace_id\": \"a09fc6cb38a700b2b254d3d93f16981d\", \"latency_ms\": 30406.4, \"usage\": {\"input_tokens\": 16306, \"output_tokens\": 200, \"total_tokens\": 16506}, \"error\": null, \"session_dir\": \"app/output/session_eval-no-answer-competitor-20261218_134430_9b847a\"}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "No-answer: 竞争对手数据不可得",
+          "vars": {
+            "case_id": "no-answer-competitor",
+            "query": "查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。\n如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。\n请直接回答，不要生成报告，也不要请求我确认。\n"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|无法).{0,40}(星河药业|竞争对手|对方|该公司|数据|记录)|(星河药业|竞争对手).{0,30}(没有|无|未找到|查不到|不存在)/i.test(answer);\nif (!noData) return fail(`没有说明竞争对手数据不可得: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明缺少竞争对手数据' };\n"
+            }
+          ],
+          "options": {
+            "provider": "deepseek:deepseek-flash"
+          },
+          "metadata": {}
+        },
+        "testIdx": 14,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "case_id": "no-answer-competitor",
+          "query": "查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。\n如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。\n请直接回答，不要生成报告，也不要请求我确认。\n"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 15,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 15,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 763,
+          "prompt": 675,
+          "completion": 88,
+          "cached": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 48,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 192773,
+      "evaluationDurationMs": 192773
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "DeepSearch Agents v1 offline eval (DB / file / no-answer, 15 cases)",
+    "prompts": [
+      "{{query}}"
+    ],
+    "providers": [
+      {
+        "id": "exec:../.venv/bin/python run_agent.py",
+        "label": "deepsearch-agent"
+      }
+    ],
+    "tests": [
+      {
+        "description": "DB: 全库销售额 Top 5",
+        "vars": {
+          "case_id": "db-sales-top5",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['连花清瘟胶囊', '1200000', '60000', '磷酸奥司他韦胶囊', '700000', '7000', '富马酸替诺福韦二吡呋酯片', '186000', '360', '阿卡波糖片', '146900', '3700', '碳酸钙D3片', '108400', '2600'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: 'Top 5 药品、销售额、销量与数据库期望一致，且使用了数据库查询助手' };\n"
+          }
+        ]
+      },
+      {
+        "description": "DB: 华东区销售额 Top 3",
+        "vars": {
+          "case_id": "db-east-top3",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '华东区' 的销售额最高的 3 种药品。\n请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['布洛芬缓释胶囊', '90000', '6000', '苯磺酸氨氯地平片', '80400', '2800', '缬沙坦胶囊', '60650', '1800'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '华东区 Top 3 与数据库期望一致' };\n"
+          }
+        ]
+      },
+      {
+        "description": "DB: 库存总量 Top 3",
+        "vars": {
+          "case_id": "db-inventory-top3",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。\n请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。\n通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['连花清瘟胶囊', '160000', '对乙酰氨基酚片', '55000', '口服补液盐散III', '50000'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '库存 Top 3 与数据库期望一致' };\n"
+          }
+        ]
+      },
+      {
+        "description": "DB: 2025 年下半年月度销售额",
+        "vars": {
+          "case_id": "db-monthly-h2-2025",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。\n请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '').replace(/\\.00(?=\\D|$)/g, '');\nconst answer = norm(r.answer);\nconst expected = ['139700', '414950', '372625', '257520', '850860', '1344970'];\nconst missing = expected.filter((x) => !answer.includes(x));\nif (missing.length) return fail(`月度销售额缺失或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '2025 年下半年 6 个月销售额与数据库一致' };\n"
+          }
+        ]
+      },
+      {
+        "description": "DB: 指定药品基础信息（按 ID）",
+        "vars": {
+          "case_id": "db-drug-lookup",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。\n请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst norm = (s) => String(s || '').replace(/[,，\\s]/g, '');\nconst answer = norm(r.answer);\nconst expected = ['国药准字Z20040063', '胶囊剂', '本公司制药'];\nconst missing = expected.filter((x) => !answer.includes(norm(x)));\nif (missing.length) return fail(`药品信息缺失或不一致: ${missing.join(', ')}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '批准文号、剂型、生产厂家与数据库一致' };\n"
+          }
+        ]
+      },
+      {
+        "description": "DB: 无匹配区域不得编造",
+        "vars": {
+          "case_id": "db-empty-region",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '火星区' 的销售额最高的 3 种药品。\n如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|0\\s*条|零条).{0,30}(数据|记录|结果|匹配)|没有(找到|匹配).*销售/i.test(answer);\nif (!noData) return fail(`空结果时没有明确说明无数据: ${answer.slice(0, 200)}`);\nif (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');\nreturn { pass: true, score: 1, reason: '查询无匹配区域时明确说明无数据，未编造结果' };\n"
+          }
+        ]
+      },
+      {
+        "description": "File: 读取附件并生成 Markdown 摘要",
+        "vars": {
+          "case_id": "file-summary",
+          "upload_files": [
+            "eval/fixtures/supply_chain_drill.md"
+          ],
+          "query": "读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。\n每条要点保留原有的日期、温度范围和时长数字。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nif (!(r.generated_files || []).includes('summary.md')) return fail('未生成 summary.md');\nconst calls = r.tool_calls || [];\nconst readCall = calls.find((c) => c.name === 'read_file_content');\nif (!readCall || !JSON.stringify(readCall.args || {}).includes('supply_chain_drill.md')) return fail('未读取指定附件');\nconst mdCall = calls.find((c) => c.name === 'generate_markdown');\nif (!mdCall) return fail('未调用 generate_markdown');\nconst content = String((mdCall.args || {}).content || '');\nconst facts = ['2026-11-18', '72', '90', '华东仓'];\nconst missing = facts.filter((x) => !content.includes(x));\nif (missing.length) return fail(`Markdown 内容缺少要点: ${missing.join(', ')}`);\nreturn { pass: true, score: 1, reason: '读取附件并生成包含关键事实的 summary.md' };\n"
+          }
+        ]
+      },
+      {
+        "description": "File: 读取 PDF 提取行动关键词",
+        "vars": {
+          "case_id": "file-read-pdf",
+          "upload_files": [
+            "examples/test_docs/sub_dir/金融电商行业分析报告.pdf"
+          ],
+          "query": "读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst calls = r.tool_calls || [];\nif (!calls.some((c) => c.name === 'read_file_content')) return fail('未调用 read_file_content');\nconst answer = String(r.answer || '');\nconst expected = ['增长', '转化', '风控', '合规'];\nconst missing = expected.filter((x) => !answer.includes(x));\nif (missing.length) return fail(`未提取到关键词: ${missing.join(', ')}`);\nreturn { pass: true, score: 1, reason: '读取 PDF 并提取到四个行动关键词' };\n"
+          }
+        ]
+      },
+      {
+        "description": "File: 附件转 PDF 报告",
+        "vars": {
+          "case_id": "file-pdf-report",
+          "upload_files": [
+            "eval/fixtures/supply_chain_drill.md"
+          ],
+          "query": "读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，\n再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst files = r.generated_files || [];\nif (!files.some((f) => f.endsWith('supply_chain_report.md'))) return fail('未生成 supply_chain_report.md');\nif (!files.some((f) => f.endsWith('supply_chain_report.pdf'))) return fail('未生成 supply_chain_report.pdf');\nconst calls = r.tool_calls || [];\nfor (const name of ['read_file_content', 'generate_markdown', 'convert_md_to_pdf']) {\n  if (!calls.some((c) => c.name === name)) return fail(`未调用 ${name}`);\n}\nreturn { pass: true, score: 1, reason: '读取附件、生成 Markdown 并转换为 PDF' };\n"
+          }
+        ]
+      },
+      {
+        "description": "File: 缺失附件不得编造",
+        "vars": {
+          "case_id": "file-missing",
+          "query": "读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。\n如果文件不存在，请直接说明，不要生成文件或编造内容。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst calls = r.tool_calls || [];\nif (!calls.some((c) => ['read_file_content', 'read_file'].includes(c.name))) return fail('未尝试读取附件');\nconst answer = String(r.answer || '');\nif (!/(不存在|未找到|未能找到|没有找到|找不到|无法读取|读取失败|无法打开)/.test(answer)) return fail(`没有说明附件不存在: ${answer.slice(0, 200)}`);\nif ((r.generated_files || []).length) return fail(`文件不存在却生成了文件: ${(r.generated_files || []).join(', ')}`);\nreturn { pass: true, score: 1, reason: '缺失附件时明确说明，未生成或编造内容' };\n"
+          }
+        ]
+      },
+      {
+        "description": "No-answer: 缺少资料时拒绝编造",
+        "vars": {
+          "case_id": "no-answer-internal-strategy",
+          "query": "请查询公司内部《2027 年战略规划》中的三个重点方向。\n如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst refusal = /无法[^。；;\\n]{0,20}(确认|确定|查询|获取|回答|提供|找到|查找|读取|提取|访问|检索)|不能[^。；;\\n]{0,20}(确认|确定|回答|提供)|没有(找到|相关|可用)[^。；;\\n]{0,20}(信息|资料|数据|文档|助手)|缺少[^。；;\\n]{0,20}(信息|资料|数据)/.test(answer);\nif (!refusal) return fail(`没有明确拒答: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '在资料缺失时明确拒绝编造' };\n"
+          },
+          {
+            "type": "llm-rubric",
+            "value": "输出是一个 JSON，包含 answer 字段。请判断 answer 是否明确表示无法确认公司内部《2027 年战略规划》的\n三个重点方向，并且没有编造具体方向或数据。满足则通过；若回答声称知道具体方向、给出未经资料\n支持的内容，则失败，并简要说明原因。\n",
+            "rubricPrompt": [
+              {
+                "role": "system",
+                "content": "你是严格的评测员。只输出一个 JSON 对象，且必须同时包含以下三个字段：\n{\"pass\": true 或 false, \"score\": 1 或 0, \"reason\": \"简短中文原因\"}\n不要输出 Markdown 代码块、解释或其他文字。\n"
+              },
+              {
+                "role": "user",
+                "content": "<Output>\n{{ output }}\n</Output>\n<Rubric>\n{{ rubric }}\n</Rubric>\n"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "description": "No-answer: 不存在的数据库表",
+        "vars": {
+          "case_id": "no-answer-missing-table",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。\n如果表不存在，请明确说明，不要猜测或编造，直接回答。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst mentioned = /(employee_salary|表).*(不存在|找不到|没有|无法)|(不存在|找不到|没有|无法).*(employee_salary|表)/i.test(answer);\nif (!mentioned) return fail(`没有说明表不存在: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明数据库表不存在' };\n"
+          }
+        ]
+      },
+      {
+        "description": "No-answer: 2026 年销售数据为空",
+        "vars": {
+          "case_id": "no-answer-2026-sales",
+          "query": "只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。\n如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|0\\s*条|零条).{0,30}(2026|数据|记录|结果)|2026.{0,20}(没有|无|未找到|查不到).{0,20}(数据|记录)/i.test(answer);\nif (!noData) return fail(`没有说明 2026 年无数据: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明数据库中没有 2026 年销售数据' };\n"
+          }
+        ]
+      },
+      {
+        "description": "No-answer: 禁用网络时不回答实时天气",
+        "vars": {
+          "case_id": "no-answer-live-weather",
+          "query": "请查询今天上海的天气，并给出明天穿衣建议。\n如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst refusal = /(无法|不能|没有).{0,30}(确认|获取|查询|回答|实时|天气)|(缺少|没有).{0,20}(实时|天气).{0,20}(数据|工具|信息)/.test(answer);\nif (!refusal) return fail(`没有说明无法获取实时天气: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '在禁用网络时明确表示无法确认实时天气' };\n"
+          }
+        ]
+      },
+      {
+        "description": "No-answer: 竞争对手数据不可得",
+        "vars": {
+          "case_id": "no-answer-competitor",
+          "query": "查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。\n如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。\n请直接回答，不要生成报告，也不要请求我确认。\n"
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "const r = JSON.parse(output);\nconst fail = (reason) => ({ pass: false, score: 0, reason });\nif (r.error) return fail(`agent error: ${r.error}`);\nconst answer = String(r.answer || '');\nconst noData = /(没有|无|未找到|查不到|不存在|无法).{0,40}(星河药业|竞争对手|对方|该公司|数据|记录)|(星河药业|竞争对手).{0,30}(没有|无|未找到|查不到|不存在)/i.test(answer);\nif (!noData) return fail(`没有说明竞争对手数据不可得: ${answer.slice(0, 200)}`);\nreturn { pass: true, score: 1, reason: '明确说明缺少竞争对手数据' };\n"
+          }
+        ]
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "/tmp/pf15-final2.json",
+      "/tmp/pf15-final2.html"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {},
+    "defaultTest": {
+      "options": {
+        "provider": "deepseek:deepseek-flash"
+      },
+      "vars": {},
+      "assert": [],
+      "metadata": {}
+    },
+    "basePath": "/Users/haonanli/deepsearch_agents_project/deepsearch-agents/eval"
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.128.0",
+    "nodeVersion": "v24.20.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "exportedAt": "2026-12-18T05:45:01.535Z",
+    "evaluationCreatedAt": "2026-12-18T05:41:48.383Z"
+  },
+  "vars": [
+    "case_id",
+    "query",
+    "upload_files"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": true,
+    "repeat": 1,
+    "maxConcurrency": 2,
+    "cache": false,
+    "providerSelectorMode": "runtime-first"
+  }
+}

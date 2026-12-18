@@ -1,0 +1,4 @@
+node_modules/
+.promptfoo/
+pnpm-store/
+reports/ci-*

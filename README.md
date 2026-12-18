@@ -12,7 +12,7 @@
 ![Stars](https://img.shields.io/github/stars/didilili/deepsearch-agents?logo=github&style=flat)
 [![Read Online](https://img.shields.io/badge/在线教程-点击访问-blue?logo=bookstack)](https://didilili.github.io/ai-agents-from-zero/#/%E5%AE%9E%E6%88%98%E9%A1%B9%E7%9B%AE-%E6%B7%B1%E5%BA%A6%E7%A0%94%E6%90%9C/0-%E5%89%8D%E8%A8%80)
 
-[快速开始](#quick-start) • [项目亮点](#features) • [系统架构](#architecture) • [配套教程](#tutorials) • [加入社群](#community)
+[快速开始](#quick-start) • [项目亮点](#features) • [系统架构](#architecture) • [离线评测](#eval) • [配套教程](#tutorials) • [加入社群](#community)
 
   <p>
     <a href="https://didilili.github.io/ai-agents-from-zero/#/%E5%AE%9E%E6%88%98%E9%A1%B9%E7%9B%AE-%E6%B7%B1%E5%BA%A6%E7%A0%94%E6%90%9C/0-%E5%89%8D%E8%A8%80">📚 在线阅读</a>
@@ -167,6 +167,8 @@ deepsearch-agents/
 │   └── mysql/mysql.sql             # 药品、库存、销售记录模拟数据
 ├── docs/knowledge_base/            # RAGFlow 知识库示例 PDF
 ├── examples/                       # DeepAgents 章节示例脚本
+├── eval/                           # 离线评测 v1：Promptfoo 用例、适配器、报告
+├── .github/workflows/eval-v1.yml   # CI：PR smoke / manual/nightly full
 ├── frontend/                       # React + Vite 前端项目
 ├── tests/                          # 测试目录
 ├── .env.example                    # 环境变量示例
@@ -301,6 +303,42 @@ VITE_WS_BASE_URL=ws://localhost:8000
 请先读取我上传的行业报告，再结合公开资料整理一份研究摘要。
 ```
 
+<a id="eval"></a>
+
+## 🧪 离线评测（v1）
+
+仓库新增了一套可重复运行的离线评测，用来回答“改了 prompt、模型或工具后，Agent 是否变差”这个问题，而不是只靠手工点几次页面观察。
+
+当前 v1 覆盖 **DB、文件、无答案** 三类任务，共 **15 条用例**；网络搜索和 RAGFlow 不在 v1 的评分范围内：
+
+- **Promptfoo 0.128**：测试集、确定性 JS 断言、LLM rubric、失败报告和 JSON/HTML 输出；
+- **Langfuse Cloud**：每次运行的 trace、工具调用、token 用量，以及后续人工标注/数据集管理；
+- **DeepSeek V4.1 Flash**：只用于需要语义判断的 `llm-rubric` 用例；
+- **`eval/run_agent.py`**：不经过 FastAPI/WebSocket，直接调用主智能体，返回结构化 JSON 供断言使用。
+
+最近一次全量基线：**15 passed / 0 failed / 0 errors**，耗时约 3 分 13 秒（concurrency 2）。
+
+```bash
+# 1. 起 MySQL（评测脚本不会自动启动 Docker）
+docker compose -f docker/docker-compose.yaml up -d
+
+# 2. 运行评测；不需要启动 FastAPI 或前端
+cd eval
+nvm use 24.20.0
+pnpm install
+./node_modules/.bin/promptfoo eval \
+  -c promptfooconfig.yaml \
+  --no-cache \
+  -j 2 \
+  --env-file ../.env \
+  -o reports/baseline.json \
+  -o reports/baseline.html
+```
+
+报告与完整说明见 [`eval/README.md`](eval/README.md)，最近基线见 [`eval/reports/baseline.html`](eval/reports/baseline.html)。
+
+CI 已配置在 [`.github/workflows/eval-v1.yml`](.github/workflows/eval-v1.yml)：PR 跑 3 条 smoke，手动触发和每日定时任务跑全量。CI 需要配置 `OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 两个 GitHub Secrets；Langfuse 两个 Key 可选。CI 会自行启动 3307 端口的 MySQL 并注入测试环境变量，不会使用仓库中的 `.env`。
+
 <a id="community"></a>
 
 ## 💬 加入社群
@@ -354,7 +392,7 @@ git checkout main
 - 文件上传安全扫描和内容审核；
 - 任务队列、分布式执行和大规模并发治理；
 - 全量事件持久化、历史会话恢复和审计追踪；
-- 系统化评测集、自动化回归和 Agent 质量评估；
+- 评测目前覆盖 DB/文件/无答案 15 条（v1），网络搜索、知识库 RAG、多轮对话和更大规模回归仍在扩展；
 - 生产监控、告警、链路追踪和灰度发布；
 - 复杂报告编辑、协同工作流和权限化文件管理。
 

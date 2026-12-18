@@ -1,0 +1,3129 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>DeepSearch Agents v1 offline eval (DB / file / no-answer, 15 cases)</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page-bg: #f4f6fb;
+        --surface: #ffffff;
+        --surface-muted: #f7f8fc;
+        --border: #d8deea;
+        --text: #172033;
+        --text-muted: #55627a;
+        --accent: #2157d6;
+        --pass: #147d42;
+        --pass-bg: #e9f8ef;
+        --fail: #b42318;
+        --fail-bg: #fff0ef;
+        --error: #9a3412;
+        --error-bg: #fff4e8;
+        --shadow: 0 18px 45px rgba(23, 32, 51, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--page-bg);
+        color: var(--text);
+        font-family:
+          -apple-system,
+          BlinkMacSystemFont,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+
+      .page {
+        width: min(1600px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      .hero,
+      .report-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero {
+        display: grid;
+        gap: 24px;
+        padding: 28px;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        width: fit-content;
+        margin-bottom: 12px;
+      }
+
+      .brand-logo {
+        display: block;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+      }
+
+      .brand-name {
+        color: var(--text);
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 3vw, 40px);
+        line-height: 1.1;
+      }
+
+      .meta-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .meta-list li {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--text-muted);
+        background: var(--surface-muted);
+        font-size: 13px;
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 14px;
+      }
+
+      .metric {
+        min-height: 112px;
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-muted);
+      }
+
+      .metric-label {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .metric-value {
+        margin: 12px 0 0;
+        font-size: 30px;
+        font-weight: 750;
+        line-height: 1;
+      }
+
+      .metric.pass .metric-value {
+        color: var(--pass);
+      }
+
+      .metric.fail .metric-value {
+        color: var(--fail);
+      }
+
+      .metric.error .metric-value {
+        color: var(--error);
+      }
+
+      .report-panel {
+        margin-top: 20px;
+        overflow: hidden;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .toolbar-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .control {
+        display: grid;
+        gap: 6px;
+      }
+
+      .control label {
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .control input,
+      .control select {
+        min-height: 42px;
+        min-width: 220px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #ffffff;
+        color: var(--text);
+        font: inherit;
+        padding: 0 12px;
+      }
+
+      .control input:focus,
+      .control select:focus {
+        outline: 2px solid rgba(33, 87, 214, 0.2);
+        border-color: var(--accent);
+      }
+
+      .toolbar-summary {
+        display: flex;
+        align-items: end;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      .table-shell {
+        max-height: min(72vh, 980px);
+        overflow: auto;
+        background: var(--surface);
+      }
+
+      table,
+      th,
+      td {
+        border-collapse: collapse;
+        border-spacing: 0;
+        text-align: left;
+      }
+
+      table {
+        width: 100%;
+        min-width: 920px;
+      }
+
+      thead {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+
+      th {
+        background: #eef2fb;
+        color: #24324b;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      th,
+      td {
+        min-width: 220px;
+        padding: 12px 16px;
+        white-space: pre-wrap;
+        vertical-align: top;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        word-break: break-word;
+      }
+
+      th:last-child,
+      td:last-child {
+        border-right: 0;
+      }
+
+      tbody tr:nth-child(even) {
+        background: #fbfcff;
+      }
+
+      tbody tr:hover {
+        background: #f5f8ff;
+      }
+
+      .cell-content {
+        max-width: 560px;
+        color: var(--text);
+        line-height: 1.55;
+      }
+
+      td[data-status='pass'] {
+        background: linear-gradient(90deg, var(--pass-bg), rgba(255, 255, 255, 0));
+      }
+
+      td[data-status='fail'] {
+        background: linear-gradient(90deg, var(--fail-bg), rgba(255, 255, 255, 0));
+      }
+
+      td[data-status='error'] {
+        background: linear-gradient(90deg, var(--error-bg), rgba(255, 255, 255, 0));
+      }
+
+      .output-cell {
+        display: grid;
+        gap: 10px;
+      }
+
+      .output-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status-pill,
+      .score-pill,
+      .named-score-pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .status-pill.pass {
+        color: var(--pass);
+        background: #daf2e4;
+      }
+
+      .status-pill.fail {
+        color: var(--fail);
+        background: #ffdeda;
+      }
+
+      .status-pill.error {
+        color: var(--error);
+        background: #ffe4c7;
+      }
+
+      .score-pill,
+      .named-score-pill {
+        color: var(--text-muted);
+        background: rgba(23, 32, 51, 0.06);
+      }
+
+      .output-section {
+        display: grid;
+        gap: 4px;
+      }
+
+      .output-section-label {
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 750;
+        text-transform: uppercase;
+      }
+
+      .output-text,
+      .output-reason,
+      .variable-text {
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .output-text,
+      .variable-text {
+        color: var(--text);
+        line-height: 1.55;
+      }
+
+      .output-reason {
+        margin: 0;
+        padding-left: 12px;
+        border-left: 3px solid rgba(23, 32, 51, 0.14);
+        color: var(--text-muted);
+        line-height: 1.55;
+      }
+
+      .detail-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        background: var(--surface);
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .detail-button:hover,
+      .detail-button:focus-visible {
+        border-color: rgba(33, 87, 214, 0.45);
+        background: #f5f8ff;
+        outline: none;
+      }
+
+      body.detail-open {
+        overflow: hidden;
+      }
+
+      .detail-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(23, 32, 51, 0.38);
+      }
+
+      .detail-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 21;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        width: min(620px, calc(100vw - 24px));
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: -20px 0 48px rgba(23, 32, 51, 0.22);
+      }
+
+      .detail-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 24px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .detail-heading {
+        min-width: 0;
+      }
+
+      .detail-title {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+
+      .detail-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        background: var(--surface);
+        cursor: pointer;
+      }
+
+      .detail-close-icon {
+        position: relative;
+        display: block;
+        width: 16px;
+        height: 16px;
+      }
+
+      .detail-close-icon::before,
+      .detail-close-icon::after {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 16px;
+        height: 2px;
+        border-radius: 999px;
+        background: currentColor;
+        content: '';
+        transform-origin: center;
+      }
+
+      .detail-close-icon::before {
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+
+      .detail-close-icon::after {
+        transform: translate(-50%, -50%) rotate(-45deg);
+      }
+
+      .detail-close:hover,
+      .detail-close:focus-visible {
+        border-color: rgba(33, 87, 214, 0.45);
+        background: #f5f8ff;
+        outline: none;
+      }
+
+      .detail-body {
+        display: grid;
+        align-content: start;
+        overflow: auto;
+        padding: 24px;
+      }
+
+      .detail-content {
+        display: grid;
+        gap: 24px;
+      }
+
+      .detail-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .detail-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .detail-metric {
+        display: grid;
+        align-content: center;
+        gap: 8px;
+        min-height: 96px;
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-muted);
+      }
+
+      .detail-metric-label,
+      .detail-section-title,
+      .detail-variable-name {
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 750;
+        text-transform: uppercase;
+      }
+
+      .detail-metric-value {
+        color: var(--text);
+        font-size: 16px;
+        font-weight: 750;
+      }
+
+      .detail-section {
+        display: grid;
+        gap: 10px;
+      }
+
+      .detail-copy {
+        margin: 0;
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        background: var(--surface-muted);
+        line-height: 1.65;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .detail-reason {
+        border-left: 4px solid rgba(23, 32, 51, 0.16);
+      }
+
+      .detail-variables {
+        display: grid;
+        gap: 0;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-muted);
+      }
+
+      .detail-variable {
+        display: grid;
+        gap: 6px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .detail-variable:last-child {
+        border-bottom: 0;
+      }
+
+      .detail-variable-value {
+        margin: 0;
+        color: var(--text);
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .empty-state {
+        display: none;
+        margin: 0;
+        padding: 28px 20px;
+        color: var(--text-muted);
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .empty-state.visible {
+        display: block;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 720px) {
+        .page {
+          width: min(100%, calc(100vw - 20px));
+          padding-top: 10px;
+        }
+
+        .hero {
+          padding: 20px;
+        }
+
+        .toolbar {
+          padding: 16px;
+        }
+
+        .toolbar-controls,
+        .control input,
+        .control select {
+          width: 100%;
+        }
+
+        .control {
+          flex: 1 1 100%;
+        }
+
+        .toolbar-summary {
+          width: 100%;
+        }
+
+        .detail-metrics {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero" aria-labelledby="report-title">
+        <div>
+          <div class="brand-lockup" aria-label="Promptfoo">
+            <img
+              class="brand-logo"
+              src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAyNS4yLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjxzdmcgdmVyc2lvbj0iMS4xIiBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeD0iMHB4IiB5PSIwcHgiDQoJIHZpZXdCb3g9IjIwMCAzMjUgMjAwIDIwMCIgc3R5bGU9ImVuYWJsZS1iYWNrZ3JvdW5kOm5ldyAwIDAgNTk1LjI4IDg0MS44OTsiIHhtbDpzcGFjZT0icHJlc2VydmUiPg0KPHN0eWxlIHR5cGU9InRleHQvY3NzIj4NCgkuc3Qwe2ZpbGwtcnVsZTpldmVub2RkO2NsaXAtcnVsZTpldmVub2RkO30NCgkuc3Qxe2ZpbGwtcnVsZTpldmVub2RkO2NsaXAtcnVsZTpldmVub2RkO2ZpbGw6I0ZFMkMwNjt9DQoJLnN0MntmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiM4QTBBMUM7fQ0KCS5zdDN7Y2xpcC1wYXRoOnVybCgjU1ZHSURfMl8pO2ZpbGw6dXJsKCNTVkdJRF8zXyk7fQ0KCS5zdDR7ZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojRkVGRUZFO30NCgkuc3Q1e2ZpbGw6bm9uZTtzdHJva2U6IzM3MzQzNTtzdHJva2Utd2lkdGg6MC4yMTY7c3Ryb2tlLW1pdGVybGltaXQ6Mi42MTMxO30NCjwvc3R5bGU+DQo8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMjM5Ljc2LDQ1MS45N2w1Ny42OCw1OC44OWw0NC4zMi00NS4yNWwxNy4xNCwyMC4xOWwwLjgyLDAuMzljMi45MSwxLjM5LDYuNDYsMC4xOCw4LjkyLTEuNTkNCgljMy0yLjE2LDQuOTYtNi4yLDIuODEtOS42NGwtMC4xNS0wLjIzbC0xNC44Ni0xOC4wOGwtMS43MywxLjI2bC0xLjkyLTIuMjhsMC42My0wLjg5YzIuNjctMy44MSw0LjA4LTguMzEsNC4wOC0xMi45Ng0KCWMwLTEuNDMtMC4xMy0yLjg1LTAuNC00LjI1bC0wLjE3LTAuODhsMC43OC0wLjU3YzAuMzktMC4yOCwwLjc3LTAuNTcsMS4xNS0wLjg3YzMuOTctMy4wNyw3LjUyLTYuNjYsMTAuOTUtMTAuM2wyLjYzLTIuNzkNCglsLTEyLjI5LTE0LjI4bDAuNDItMC44NWMyLjI1LTQuNDgsMy45Ni05LjQyLDUuMTgtMTQuMjhsMC4wNi0wLjI0YzEtNC4wNywxLjczLTguMzUsMS44OS0xMi41NWMwLjI4LTcuMDgsMC41MS0xNC4xOSwwLjM0LTIxLjI4DQoJbC0wLjA5LTMuOTVsLTMuOTUtMC4xOWMtNC4xOC0wLjItOC41MSwwLjEtMTIuNjYsMC41OWMtNy44OCwwLjkzLTE1Ljk2LDIuOTEtMjMuMDQsNi41NWwtMS4zMSwwLjY3bC02LjgxLTE0LjQ5bC0yMi43NS05LjUxDQoJbC0yMi43NSw5LjUxbC02LjgxLDE0LjQ5bC0xLjMxLTAuNjdjLTcuMDgtMy42NC0xNS4xNi01LjYyLTIzLjA0LTYuNTVjLTQuMTUtMC40OS04LjQ4LTAuNzktMTIuNjYtMC41OWwtMy45NSwwLjE5bC0wLjA5LDMuOTUNCgljLTAuMTcsNy4wOSwwLjA3LDE0LjE5LDAuMzQsMjEuMjhjMC4xNiw0LjE5LDAuODksOC40OCwxLjg5LDEyLjU1bDAuMDYsMC4yNGMxLjIxLDQuODYsMi45Miw5LjgsNS4xNywxNC4yOGwwLjQyLDAuODVsLTEyLjI5LDE0LjI4DQoJbDIuNjMsMi43OWMzLjQzLDMuNjQsNi45OSw3LjIzLDEwLjk1LDEwLjNjMC4wNSwwLjA0LDAuMSwwLjA4LDAuMTYsMC4xMmwwLjQzLDAuMzNMMjM5Ljc2LDQ1MS45N3oiLz4NCjxwb2x5Z29uIGNsYXNzPSJzdDEiIHBvaW50cz0iMjk3LjQ0LDM0Mi45NCAzMTcuMDMsMzUxLjEyIDMyNS43MSwzNjkuNTkgMjk3LjQ0LDM2OS41OSAiLz4NCjxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0yOTcuNDQsMzc4LjE3bDMwLjY5LDAuMDhsMjEsMTEuM2MtMTcuMjMsMi4wOS0zMC4zNywzLjczLTUxLjY5LDMuODJWMzc4LjE3eiIvPg0KPHBhdGggY2xhc3M9InN0MiIgZD0iTTI3Ny4xMSw0MTAuOTVjMi4xOSwwLDMuOTYsMS43NywzLjk2LDMuOTZjMCwyLjE5LTEuNzcsMy45Ni0zLjk2LDMuOTZjLTIuMTksMC0zLjk2LTEuNzctMy45Ni0zLjk2DQoJQzI3My4xNSw0MTIuNzMsMjc0LjkzLDQxMC45NSwyNzcuMTEsNDEwLjk1IE0yOTcuNDQsMzk3LjljLTE0LjM4LTAuMjctMjkuMzctMS4xNS00NS45LTMuMDZMMjI4LjE1LDQyMg0KCWMxMC40LDExLjA0LDE1Ljc4LDE0LjcsMzEuNDcsMjAuMzVjMTQuMjMsNS4xMiwzMS40MSwxMS4zLDM3LjgyLDExLjUzdi05LjNoLTUuNDVjMCwwLTAuNzYtMC4yMi0wLjk1LTEuNzgNCgljLTAuMTktMS41NiwxLjAyLTEuNzQsMS4wMi0xLjc0aDN2LTQuNjFjMCwwLTQuMjktMi4yMy01LjI3LTUuMmMtMC40OS0xLjUtMC4zOS0yLjUyLTAuMDMtMy4yMmMwLjkxLTEuNzgsMy4xOC0xLjkyLDQuOS0xLjkyaDIuNzcNCglWMzk3Ljl6Ii8+DQo8cGF0aCBjbGFzcz0ic3QyIiBkPSJNMjk3LjQ0LDQ1Ny42MXYxNS42N2wtMjIuNjctMjEuODNDMjc0Ljc2LDQ1MS40NiwyODguMDYsNDU2Ljg3LDI5Ny40NCw0NTcuNjEiLz4NCjxwYXRoIGNsYXNzPSJzdDIiIGQ9Ik0yNDEuNjUsNDM5LjM3YzAsMCw5LjEyLDQuMzgsMTUuNjEsNi43NGM2LjQ5LDIuMzUsMTAuNTYsMy41NywxMC41NiwzLjU3bDI5LjYyLDI5LjA2djI2LjA1bC01My43NS01NC44OA0KCUwyNDEuNjUsNDM5LjM3eiIvPg0KPHBhdGggY2xhc3M9InN0MSIgZD0iTTMxNy43Niw0MTAuOTVjLTIuMTksMC0zLjk2LDEuNzctMy45NiwzLjk2YzAsMi4xOSwxLjc3LDMuOTYsMy45NiwzLjk2YzIuMTksMCwzLjk2LTEuNzcsMy45Ni0zLjk2DQoJQzMyMS43Miw0MTIuNzMsMzE5Ljk0LDQxMC45NSwzMTcuNzYsNDEwLjk1IE0yOTcuNDQsMzk3LjljMTQuMzgtMC4yNywyOS4zNy0xLjE1LDQ1LjktMy4wNkwzNjYuNzIsNDIyDQoJYy00LjM0LDQuNjEtNy44MSw3LjkzLTExLjUyLDEwLjY1Yy0zLjQ5LTcuNzQtMTEuMjctMTMuMTMtMjAuMzEtMTMuMTNjLTEyLjI5LDAtMjIuMjYsOS45Ni0yMi4yNiwyMi4yNmMwLDIuOCwwLjUyLDUuNDcsMS40Niw3Ljk0DQoJYy03LjE3LDIuMzMtMTMuMzUsNC4wMy0xNi42Niw0LjE1di05LjNoNS40NWMwLDAsMC43Ni0wLjIyLDAuOTUtMS43OGMwLjE5LTEuNTYtMS4wMi0xLjc0LTEuMDItMS43NGgtM3YtNC42MQ0KCWMwLDAsNC4yOS0yLjIzLDUuMjctNS4yYzAuNDktMS41LDAuMzktMi41MiwwLjAzLTMuMjJjLTAuOTEtMS43OC0zLjE4LTEuOTItNC45LTEuOTJoLTIuNzdWMzk3Ljl6Ii8+DQo8cGF0aCBjbGFzcz0ic3QxIiBkPSJNMjk3LjQ0LDQ1Ny42MXYxNS42N2wxOS4zMi0xOC42Yy0wLjM3LTAuNTEtMC43MS0xLjA0LTEuMDMtMS41OUMzMTEuMDIsNDU0Ljc2LDMwMy40Myw0NTcuMTQsMjk3LjQ0LDQ1Ny42MSIvPg0KPHBhdGggY2xhc3M9InN0MSIgZD0iTTMxOS4xLDQ1Ny40N2wtMjEuNjcsMjEuMjZ2MjYuMDVsNDAuMDUtNDAuODljLTAuODUsMC4xLTEuNzIsMC4xNS0yLjYsMC4xNQ0KCUMzMjguNzIsNDY0LjA0LDMyMy4xNCw0NjEuNTMsMzE5LjEsNDU3LjQ3Ii8+DQo8cG9seWdvbiBjbGFzcz0ic3QyIiBwb2ludHM9IjI5Ny40NCwzNDIuOTQgMjc3Ljg0LDM1MS4xMiAyNjkuMTYsMzY5LjU5IDI5Ny40NCwzNjkuNTkgIi8+DQo8cGF0aCBjbGFzcz0ic3QyIiBkPSJNMjk3LjQ0LDM3OC4xN2wtMzAuNjksMC4wOGwtMjEsMTEuM2MxNy4yMywyLjA5LDMwLjM3LDMuNzMsNTEuNjksMy44MlYzNzguMTd6Ii8+DQo8Zz4NCgk8ZGVmcz4NCgkJPHBhdGggaWQ9IlNWR0lEXzFfIiBkPSJNMzQ2LjAzLDQ0MS44MmMtMC4wMiw2LjEzLTUsMTEuMDktMTEuMTQsMTEuMDljLTMuNywwLTYuOTctMS44LTktNC41OEwzNDYuMDMsNDQxLjgyeiBNMzM0Ljg5LDQzMC42NA0KCQkJYzQuNzcsMCw4Ljg0LDMsMTAuNDMsNy4yMmwtMjEuMTcsNi44NWMtMC4yNS0wLjkzLTAuMzktMS45Mi0wLjM5LTIuOTNDMzIzLjc1LDQzNS42MywzMjguNzQsNDMwLjY0LDMzNC44OSw0MzAuNjR6Ii8+DQoJPC9kZWZzPg0KCTxjbGlwUGF0aCBpZD0iU1ZHSURfMl8iPg0KCQk8dXNlIHhsaW5rOmhyZWY9IiNTVkdJRF8xXyIgIHN0eWxlPSJvdmVyZmxvdzp2aXNpYmxlOyIvPg0KCTwvY2xpcFBhdGg+DQoJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8zXyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIzMzcuMDI4MSIgeTE9IjQ0Ni42NTkiIHgyPSIzMzIuMDM4MSIgeTI9IjQzNS4yNjkiPg0KCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojRkUyQzA2Ii8+DQoJCTxzdG9wICBvZmZzZXQ9IjEiIHN0eWxlPSJzdG9wLWNvbG9yOiM4QTBBMUMiLz4NCgk8L2xpbmVhckdyYWRpZW50Pg0KCTxyZWN0IHg9IjMyMy43NSIgeT0iNDMwLjY0IiBjbGFzcz0ic3QzIiB3aWR0aD0iMjIuMjciIGhlaWdodD0iMjIuMjciLz4NCjwvZz4NCjxwYXRoIGNsYXNzPSJzdDQiIGQ9Ik0zMTQuMDksNDQ5LjcyYy03LjE3LDIuMzMtMTMuMzUsNC4wMy0xNi42Niw0LjE1Yy0zLjk1LTAuMTQtMTIuMDEtMi41NS0yMC45NC01LjU4DQoJYy0xLjcyLTIuMzMtMi41NC00LjMzLTIuNzgtNi44N2MtMC43Ni04LjMxLDUuMzktMTcuMzMsMTIuMTYtMjIuMzdjMy45MS0yLjkxLDcuNzMtNC4yMiwxMS41Ni00LjMxYzMuODQsMC4wOSw3LjY1LDEuNCwxMS41Niw0LjMxDQoJYzMuMTIsMi4zMiw2LjEsNS40OCw4LjM0LDkuMDNjLTIuOTUsMy43OC00LjcxLDguNTMtNC43MSwxMy42OUMzMTIuNjMsNDQ0LjU4LDMxMy4xNSw0NDcuMjUsMzE0LjA5LDQ0OS43MiBNMjcxLjE1LDQwMi44Ng0KCWM0LjA0LTEuMDEsOC40LTEuNDcsMTIuMDYsMC44M2MyLjUyLDEuNTgsMy43OCw0LjM0LDQuNzMsNy4wNWwtMi44OS0wLjRDMjg1LjA2LDQxMC4zMywyNzkuMjUsNDA1LjQ0LDI3MS4xNSw0MDIuODZ6DQoJIE0zMjMuNzIsNDAyLjg2Yy00LjA0LTEuMDEtOC40LTEuNDctMTIuMDYsMC44M2MtMi41MiwxLjU4LTMuNzgsNC4zNC00LjczLDcuMDVsMi44OS0wLjQNCglDMzA5LjgxLDQxMC4zMywzMTUuNjIsNDA1LjQ0LDMyMy43Miw0MDIuODZ6IE0zNTYuMjYsNDMxLjg1Yy0wLjM1LDAuMjctMC43MSwwLjU0LTEuMDYsMC44Yy0zLjQtNy41Ni0xMC45MS0xMi44Ny0xOS42OC0xMy4xMg0KCWMtMy4xNC04LjE3LTkuMDMtMTMuMzMtOS4wMy0xMy4zM3MxNC4yMiwyLjQ1LDIxLjk1LDEwLjc5QzM1My4xMyw0MjIuMDUsMzU1LjI5LDQyNy45OCwzNTYuMjYsNDMxLjg1eiBNMjM4LjYxLDQzMS44NQ0KCWM1LjM5LDQuMTcsMTEuMDcsNi44OSwyMC41NSwxMC4zM2MtMS4wOC0yLjc3LTIuNjMtOC40Ni0xLjQ1LTE2LjQ4YzEuNzItMTEuNjUsMTAuNjctMTkuNDksMTAuNjctMTkuNDlzLTE0LjIyLDIuNDUtMjEuOTUsMTAuNzkNCglDMjQxLjc0LDQyMi4wNSwyMzkuNTgsNDI3Ljk4LDIzOC42MSw0MzEuODV6IE0zMjguNzQsMzY2LjI0bDQuOCw5LjY5YzQuMjYtMi40NSwxMi4yNC01LjcyLDIwLjQyLTYuMTljLTAuMzEsNS43LTEsMTEuMTMtMy4yOCwxNi42DQoJbDguMDcsNC40MWMtMi44OSwxLjY4LTcuNSwyLjY0LTEwLjU0LDMuNDdsOC4zLDExLjRjMCwwLDYuNDEtMTIuMzQsNi45NC0yNS44NGMwLjUzLTEzLjUsMC4zNC0yMS4wMSwwLjM0LTIxLjAxDQoJUzM0My43NSwzNTcuNzgsMzI4Ljc0LDM2Ni4yNHogTTI2Ni4xMywzNjYuMjRsLTQuOCw5LjY5Yy00LjI2LTIuNDUtMTIuMjQtNS43Mi0yMC40Mi02LjE5YzAuMzEsNS43LDEsMTEuMTMsMy4yOCwxNi42bC04LjA3LDQuNDENCgljMi44OSwxLjY4LDcuNSwyLjY0LDEwLjU0LDMuNDdsLTguMywxMS40YzAsMC02LjQxLTEyLjM0LTYuOTQtMjUuODRjLTAuNTMtMTMuNS0wLjM0LTIxLjAxLTAuMzQtMjEuMDFTMjUxLjEyLDM1Ny43OCwyNjYuMTMsMzY2LjI0DQoJeiBNMzM5LjE1LDQzMS40OWMyLjg0LDEuMTgsNS4wOSwzLjQ5LDYuMTcsNi4zOGwtNy45MywyLjU3YzAuNDgtMS4xNywwLjk5LTIuNzIsMS4yNy00LjQ2DQoJQzMzOC45Nyw0MzQuMDYsMzM5LjEsNDMyLjUzLDMzOS4xNSw0MzEuNDl6IE0zMzQuODksNDI3LjQ4YzcuOSwwLDE0LjMsNi40LDE0LjMsMTQuM2MwLDcuOS02LjQsMTQuMy0xNC4zLDE0LjMNCgljLTcuOSwwLTE0LjMtNi40LTE0LjMtMTQuM0MzMjAuNTksNDMzLjg4LDMyNi45OSw0MjcuNDgsMzM0Ljg5LDQyNy40OHogTTMzNC44OSw0MjMuNDJjMTAuMTQsMCwxOC4zNiw4LjIyLDE4LjM2LDE4LjM2DQoJcy04LjIyLDE4LjM2LTE4LjM2LDE4LjM2Yy0xMC4xNCwwLTE4LjM2LTguMjItMTguMzYtMTguMzZTMzI0Ljc1LDQyMy40MiwzMzQuODksNDIzLjQyeiBNMzQ2LjU0LDQ2MC43NWwyLjcsMi45NQ0KCWMwLDAsMC42OC0xLjA4LDEuMjQtMS40OGMwLjU2LTAuNCwxLjc3LTAuNjQsMS43Ny0wLjY0bC0yLjYyLTMuMTFDMzQ5LjYyLDQ1OC40NiwzNDguMTgsNDYwLjAzLDM0Ni41NCw0NjAuNzV6IE0zNDguODksNDY3LjQ1DQoJbDEyLjY2LDE0LjkxYzAsMCwxLjc2LDAuODQsNC42MS0xLjJjMi44NS0yLjA1LDEuNjgtMy45MywxLjY4LTMuOTNsLTEyLjE0LTE0Ljc2TDM0OC44OSw0NjcuNDV6IE0zMjcuNjEsNDQwLjMzDQoJYzAsMCwxLjAyLTIuMzEsMi44MS0zLjkyYzEuMTgtMS4wNiwyLjE4LTEuMzMsMi44NS0xLjcxYzAuNzEtMC40LDEuMTctMS40OCwwLjg0LTIuMjFjLTAuMzItMC43Mi0xLjI1LTEuMDgtMi41MS0wLjY0DQoJYy0xLjc1LDAuNi0zLjUxLDEuNTItNS4wMSwzLjY4Yy0xLjUsMi4xNi0xLjQ3LDQuNTUtMS40Nyw0LjU1TDMyNy42MSw0NDAuMzN6IE0yOTcuNDQsNDI2LjFoMi43N2MxLjcyLDAsNCwwLjE0LDQuOSwxLjkyDQoJYzAuMzYsMC43MSwwLjQ2LDEuNzItMC4wMywzLjIyYy0wLjk3LDIuOTctNS4yNyw1LjItNS4yNyw1LjJ2NC42MWgzYzAsMCwxLjIxLDAuMTksMS4wMiwxLjc0Yy0wLjE5LDEuNTYtMC45NSwxLjc4LTAuOTUsMS43OGgtNS40NQ0KCWgtNS40NWMwLDAtMC43Ni0wLjIyLTAuOTUtMS43OGMtMC4xOS0xLjU2LDEuMDItMS43NCwxLjAyLTEuNzRoM3YtNC42MWMwLDAtNC4yOS0yLjIzLTUuMjctNS4yYy0wLjQ5LTEuNS0wLjM5LTIuNTItMC4wMy0zLjIyDQoJYzAuOTEtMS43OCwzLjE4LTEuOTIsNC45LTEuOTJIMjk3LjQ0eiBNMzI2LjQ1LDQ0MS4yMWMxLjAxLDAsMS44NCwwLjgyLDEuODQsMS44NHMtMC44MiwxLjg0LTEuODQsMS44NHMtMS44NC0wLjgyLTEuODQtMS44NA0KCVMzMjUuNDQsNDQxLjIxLDMyNi40NSw0NDEuMjF6Ii8+DQo8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMjc3LjExLDQxOC44N2MyLjE5LDAsMy45Ni0xLjc3LDMuOTYtMy45NmMwLTIuMTktMS43Ny0zLjk2LTMuOTYtMy45NmMtMi4xOSwwLTMuOTYsMS43Ny0zLjk2LDMuOTYNCglDMjczLjE1LDQxNy4xLDI3NC45Myw0MTguODcsMjc3LjExLDQxOC44N3ogTTI5OS44MSw0MzYuNDRjMCwwLDQuMjktMi4yMyw1LjI3LTUuMmMwLjQ5LTEuNSwwLjM5LTIuNTIsMC4wMy0zLjIyDQoJYy0wLjkxLTEuNzgtMy4xOC0xLjkyLTQuOS0xLjkyaC0yLjc3aC0yLjc3Yy0xLjcyLDAtNCwwLjE0LTQuOSwxLjkyYy0wLjM2LDAuNzEtMC40NiwxLjcyLDAuMDMsMy4yMmMwLjk3LDIuOTcsNS4yNyw1LjIsNS4yNyw1LjINCgl2NC42MWgtM2MwLDAtMS4yMSwwLjE5LTEuMDIsMS43NGMwLjE5LDEuNTYsMC45NSwxLjc4LDAuOTUsMS43OGg1LjQ1aDUuNDVjMCwwLDAuNzYtMC4yMiwwLjk1LTEuNzhjMC4xOS0xLjU2LTEuMDItMS43NC0xLjAyLTEuNzQNCgloLTNWNDM2LjQ0eiBNMzEzLjgsNDE0LjkxYzAsMi4xOSwxLjc3LDMuOTYsMy45NiwzLjk2YzIuMTksMCwzLjk2LTEuNzcsMy45Ni0zLjk2YzAtMi4xOS0xLjc3LTMuOTYtMy45Ni0zLjk2DQoJQzMxNS41Nyw0MTAuOTUsMzEzLjgsNDEyLjczLDMxMy44LDQxNC45MXoiLz4NCjxwYXRoIGNsYXNzPSJzdDUiIGQ9Ik0yNzcuMTEsNDE4Ljg3YzIuMTksMCwzLjk2LTEuNzcsMy45Ni0zLjk2YzAtMi4xOS0xLjc3LTMuOTYtMy45Ni0zLjk2Yy0yLjE5LDAtMy45NiwxLjc3LTMuOTYsMy45Ng0KCUMyNzMuMTUsNDE3LjEsMjc0LjkzLDQxOC44NywyNzcuMTEsNDE4Ljg3eiBNMjk5LjgxLDQzNi40NGMwLDAsNC4yOS0yLjIzLDUuMjctNS4yYzAuNDktMS41LDAuMzktMi41MiwwLjAzLTMuMjINCgljLTAuOTEtMS43OC0zLjE4LTEuOTItNC45LTEuOTJoLTIuNzdoLTIuNzdjLTEuNzIsMC00LDAuMTQtNC45LDEuOTJjLTAuMzYsMC43MS0wLjQ2LDEuNzIsMC4wMywzLjIyYzAuOTcsMi45Nyw1LjI3LDUuMiw1LjI3LDUuMg0KCXY0LjYxaC0zYzAsMC0xLjIxLDAuMTktMS4wMiwxLjc0YzAuMTksMS41NiwwLjk1LDEuNzgsMC45NSwxLjc4aDUuNDVoNS40NWMwLDAsMC43Ni0wLjIyLDAuOTUtMS43OGMwLjE5LTEuNTYtMS4wMi0xLjc0LTEuMDItMS43NA0KCWgtM1Y0MzYuNDR6IE0zMTMuOCw0MTQuOTFjMCwyLjE5LDEuNzcsMy45NiwzLjk2LDMuOTZjMi4xOSwwLDMuOTYtMS43NywzLjk2LTMuOTZjMC0yLjE5LTEuNzctMy45Ni0zLjk2LTMuOTYNCglDMzE1LjU3LDQxMC45NSwzMTMuOCw0MTIuNzMsMzEzLjgsNDE0LjkxeiIvPg0KPC9zdmc+DQo="
+              alt=""
+              aria-hidden="true"
+            />
+            <span class="brand-name">Promptfoo</span>
+          </div>
+          <h1 id="report-title">
+            DeepSearch Agents v1 offline eval (DB / file / no-answer, 15 cases)
+          </h1>
+          <ul class="meta-list" aria-label="Report metadata">
+            <li>Exported 2026-12-18T05:45:01.531Z</li>
+            
+            <li>Evaluated 2026-12-18T05:41:48.383Z</li>
+             
+          </ul>
+        </div>
+
+        <div class="metric-grid" aria-label="Evaluation summary">
+          <article class="metric">
+            <p class="metric-label">Total Results</p>
+            <p class="metric-value">15</p>
+          </article>
+          <article class="metric pass">
+            <p class="metric-label">Pass Rate</p>
+            <p class="metric-value">100.0%</p>
+          </article>
+          <article class="metric pass">
+            <p class="metric-label">Passed</p>
+            <p class="metric-value">15</p>
+          </article>
+          <article class="metric fail">
+            <p class="metric-label">Failed</p>
+            <p class="metric-value">0</p>
+          </article>
+          <article class="metric error">
+            <p class="metric-label">Errors</p>
+            <p class="metric-value">0</p>
+          </article>
+          <article class="metric">
+            <p class="metric-label">Prompts</p>
+            <p class="metric-value">1</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="report-panel" aria-labelledby="results-heading">
+        <h2 id="results-heading" class="sr-only">Evaluation results</h2>
+        <div class="toolbar">
+          <div class="toolbar-controls">
+            <div class="control">
+              <label for="report-search">Search</label>
+              <input
+                id="report-search"
+                data-report-search
+                type="search"
+                placeholder="Search rows, outputs, or variables"
+                autocomplete="off"
+              />
+            </div>
+            <div class="control">
+              <label for="status-filter">Status</label>
+              <select id="status-filter" data-status-filter>
+                <option value="all">All results</option>
+                <option value="pass">Fully passing rows</option>
+                <option value="fail">Rows with failures</option>
+                <option value="error">Rows with errors</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar-summary" aria-live="polite">
+            <span data-visible-count>15</span>&nbsp;of 15
+            rows shown
+          </div>
+        </div>
+
+        <div class="table-shell">
+          <table data-results-table>
+            <caption class="sr-only">
+              Promptfoo evaluation results table
+            </caption>
+            <thead>
+              <tr>
+                
+                <th scope="col">case_id</th>
+                
+                <th scope="col">query</th>
+                
+                <th scope="col">upload_files</th>
+                
+                <th scope="col">[deepsearch-agent] {{query}}</th>
+                
+              </tr>
+            </thead>
+            <tbody>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="db-sales-top5"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">db-sales-top5</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。
+请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。
+请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;db-sales-top5&quot;, &quot;thread_id&quot;: &quot;eval-db-sales-top5-20261218_134150_f19171&quot;, &quot;run_id&quot;: &quot;20261218_134150_f19171&quot;, &quot;answer&quot;: &quot;以下是销售额最高的5种药品，按照总销售额降序排列的结果：&#92;n&#92;n1. **连花清瘟胶囊**&#92;n   - 总销售额：1,200,000.00元&#92;n   - 总销售数量：60,000单位&#92;n&#92;n2. **磷酸奥司他韦胶囊**&#92;n   - 总销售额：700,000.00元&#92;n   - 总销售数量：7,000单位&#92;n   &#92;n3. **富马酸替诺福韦二吡呋酯片**&#92;n   - 总销售额：186,000.00元&#92;n   - 总销售数量：360单位&#92;n&#92;n4. **阿卡波糖片**&#92;n   - 总销售额：146,900.00元&#92;n   - 总销售数量：3,700单位&#92;n&#92;n5. **碳酸钙D3片**&#92;n   - 总销售额：108,400.00元&#92;n   - 总销售数量：2,600单位&#92;n&#92;n这些数据反映了每种药品的市场表现。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_cd3548f4bd4f4d049b62cd&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;从数据库中查询销售额最高的5种药品，并列出它们的通用名、总销售额和总销售数量，按总销售额降序排列。确保使用drugs表中的generic_name字段获取药品名称。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;bb76c609497713611e6a16dfd5ce694a&quot;, &quot;latency_ms&quot;: 42906.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 16427, &quot;output_tokens&quot;: 312, &quot;total_tokens&quot;: 16739}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-sales-top5-20261218_134150_f19171&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;db-sales-top5&quot;, &quot;thread_id&quot;: &quot;eval-db-sales-top5-20261218_134150_f19171&quot;, &quot;run_id&quot;: &quot;20261218_134150_f19171&quot;, &quot;answer&quot;: &quot;以下是销售额最高的5种药品，按照总销售额降序排列的结果：&#92;n&#92;n1. **连花清瘟胶囊**&#92;n   - 总销售额：1,200,000.00元&#92;n   - 总销售数量：60,000单位&#92;n&#92;n2. **磷酸奥司他韦胶囊**&#92;n   - 总销售额：700,000.00元&#92;n   - 总销售数量：7,000单位&#92;n   &#92;n3. **富马酸替诺福韦二吡呋酯片**&#92;n   - 总销售额：186,000.00元&#92;n   - 总销售数量：360单位&#92;n&#92;n4. **阿卡波糖片**&#92;n   - 总销售额：146,900.00元&#92;n   - 总销售数量：3,700单位&#92;n&#92;n5. **碳酸钙D3片**&#92;n   - 总销售额：108,400.00元&#92;n   - 总销售数量：2,600单位&#92;n&#92;n这些数据反映了每种药品的市场表现。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_cd3548f4bd4f4d049b62cd&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;从数据库中查询销售额最高的5种药品，并列出它们的通用名、总销售额和总销售数量，按总销售额降序排列。确保使用drugs表中的generic_name字段获取药品名称。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;bb76c609497713611e6a16dfd5ce694a&quot;, &quot;latency_ms&quot;: 42906.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 16427, &quot;output_tokens&quot;: 312, &quot;total_tokens&quot;: 16739}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-sales-top5-20261218_134150_f19171&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-0-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="db-east-top3"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">db-east-top3</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = &#39;华东区&#39; 的销售额最高的 3 种药品。
+请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = &#39;华东区&#39; 的销售额最高的 3 种药品。
+请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;db-east-top3&quot;, &quot;thread_id&quot;: &quot;eval-db-east-top3-20261218_134150_afcad5&quot;, &quot;run_id&quot;: &quot;20261218_134150_afcad5&quot;, &quot;answer&quot;: &quot;华东区销售额最高的3种药品及其相关信息如下：&#92;n&#92;n1. 通用名：布洛芬缓释胶囊&#92;n   - 总销售额：90,000.00元&#92;n   - 总销售数量：6,000单位&#92;n&#92;n2. 通用名：苯磺酸氨氯地平片&#92;n   - 总销售额：80,400.00元&#92;n   - 总销售数量：2,800单位&#92;n&#92;n3. 通用名：缬沙坦胶囊&#92;n   - 总销售额：60,650.00元&#92;n   - 总销售数量：1,800单位&#92;n&#92;n这些数据是按照总销售额降序排列的。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_37110509f5384de39987ea&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;从数据库中查询 sales_records.region = &#39;华东区&#39; 的销售额最高的 3 种药品。需要列出通用名、总销售额和总销售数量，按总销售额降序排列。通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f010e93ac4512046d74a00d49794040d&quot;, &quot;latency_ms&quot;: 44464.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16364, &quot;output_tokens&quot;: 244, &quot;total_tokens&quot;: 16608}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-east-top3-20261218_134150_afcad5&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;db-east-top3&quot;, &quot;thread_id&quot;: &quot;eval-db-east-top3-20261218_134150_afcad5&quot;, &quot;run_id&quot;: &quot;20261218_134150_afcad5&quot;, &quot;answer&quot;: &quot;华东区销售额最高的3种药品及其相关信息如下：&#92;n&#92;n1. 通用名：布洛芬缓释胶囊&#92;n   - 总销售额：90,000.00元&#92;n   - 总销售数量：6,000单位&#92;n&#92;n2. 通用名：苯磺酸氨氯地平片&#92;n   - 总销售额：80,400.00元&#92;n   - 总销售数量：2,800单位&#92;n&#92;n3. 通用名：缬沙坦胶囊&#92;n   - 总销售额：60,650.00元&#92;n   - 总销售数量：1,800单位&#92;n&#92;n这些数据是按照总销售额降序排列的。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_37110509f5384de39987ea&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;从数据库中查询 sales_records.region = &#39;华东区&#39; 的销售额最高的 3 种药品。需要列出通用名、总销售额和总销售数量，按总销售额降序排列。通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f010e93ac4512046d74a00d49794040d&quot;, &quot;latency_ms&quot;: 44464.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16364, &quot;output_tokens&quot;: 244, &quot;total_tokens&quot;: 16608}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-east-top3-20261218_134150_afcad5&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-1-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="db-inventory-top3"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">db-inventory-top3</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。
+请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。
+请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;db-inventory-top3&quot;, &quot;thread_id&quot;: &quot;eval-db-inventory-top3-20261218_134236_b59b54&quot;, &quot;run_id&quot;: &quot;20261218_134236_b59b54&quot;, &quot;answer&quot;: &quot;根据数据库查询结果，库存总量最高的3种药品及其对应的库存总量（按降序排列）如下：&#92;n&#92;n1. 连花清瘟胶囊，库存总量：160,000&#92;n2. 对乙酰氨基酚片，库存总量：55,000&#92;n3. 口服补液盐散III，库存总量：50,000&#92;n&#92;n这些数据反映了当前数据库中记录的每种药品的总库存量。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_a26fc683ab1f43e389097b&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从数据库中查询库存总量最高的3种药品，列出通用名和库存总量，按库存总量降序排列。请确保通用名取自drugs表的generic_name字段，不能只用drug_id代替。完成任务后返回结果列表。&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;4d63d22f39709437f521843c4c3469c6&quot;, &quot;latency_ms&quot;: 27735.2, &quot;usage&quot;: {&quot;input_tokens&quot;: 16288, &quot;output_tokens&quot;: 180, &quot;total_tokens&quot;: 16468}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-inventory-top3-20261218_134236_b59b54&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;db-inventory-top3&quot;, &quot;thread_id&quot;: &quot;eval-db-inventory-top3-20261218_134236_b59b54&quot;, &quot;run_id&quot;: &quot;20261218_134236_b59b54&quot;, &quot;answer&quot;: &quot;根据数据库查询结果，库存总量最高的3种药品及其对应的库存总量（按降序排列）如下：&#92;n&#92;n1. 连花清瘟胶囊，库存总量：160,000&#92;n2. 对乙酰氨基酚片，库存总量：55,000&#92;n3. 口服补液盐散III，库存总量：50,000&#92;n&#92;n这些数据反映了当前数据库中记录的每种药品的总库存量。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_a26fc683ab1f43e389097b&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从数据库中查询库存总量最高的3种药品，列出通用名和库存总量，按库存总量降序排列。请确保通用名取自drugs表的generic_name字段，不能只用drug_id代替。完成任务后返回结果列表。&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;4d63d22f39709437f521843c4c3469c6&quot;, &quot;latency_ms&quot;: 27735.2, &quot;usage&quot;: {&quot;input_tokens&quot;: 16288, &quot;output_tokens&quot;: 180, &quot;total_tokens&quot;: 16468}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-inventory-top3-20261218_134236_b59b54&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-2-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="db-monthly-h2-2025"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">db-monthly-h2-2025</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。
+请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。
+请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;db-monthly-h2-2025&quot;, &quot;thread_id&quot;: &quot;eval-db-monthly-h2-2025-20261218_134237_24c39b&quot;, &quot;run_id&quot;: &quot;20261218_134237_24c39b&quot;, &quot;answer&quot;: &quot;2025年7月至12月每个月的总销售额如下，结果以元为单位，并按月份升序排列：&#92;n&#92;n- 2025-07: 139,700.00元&#92;n- 2025-08: 414,950.00元&#92;n- 2025-09: 372,625.00元&#92;n- 2025-10: 257,520.00元&#92;n- 2025-11: 850,860.00元&#92;n- 2025-12: 1,344,970.00元&#92;n&#92;n这些数字代表了每个月的总销售额。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_f0e830b6db58484098fb4c&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从销售额表中统计2025年7月至12月每个月的总销售额。请确保结果以元为单位，并且列出6个精确数字，按月份升序排列。工作目录为 &#39;output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b&#39;。&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;454e14da285f45830a77c1eb6be21648&quot;, &quot;latency_ms&quot;: 38109.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16431, &quot;output_tokens&quot;: 287, &quot;total_tokens&quot;: 16718}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;db-monthly-h2-2025&quot;, &quot;thread_id&quot;: &quot;eval-db-monthly-h2-2025-20261218_134237_24c39b&quot;, &quot;run_id&quot;: &quot;20261218_134237_24c39b&quot;, &quot;answer&quot;: &quot;2025年7月至12月每个月的总销售额如下，结果以元为单位，并按月份升序排列：&#92;n&#92;n- 2025-07: 139,700.00元&#92;n- 2025-08: 414,950.00元&#92;n- 2025-09: 372,625.00元&#92;n- 2025-10: 257,520.00元&#92;n- 2025-11: 850,860.00元&#92;n- 2025-12: 1,344,970.00元&#92;n&#92;n这些数字代表了每个月的总销售额。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_f0e830b6db58484098fb4c&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从销售额表中统计2025年7月至12月每个月的总销售额。请确保结果以元为单位，并且列出6个精确数字，按月份升序排列。工作目录为 &#39;output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b&#39;。&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;454e14da285f45830a77c1eb6be21648&quot;, &quot;latency_ms&quot;: 38109.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16431, &quot;output_tokens&quot;: 287, &quot;total_tokens&quot;: 16718}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-3-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="db-drug-lookup"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">db-drug-lookup</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。
+请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。
+请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;db-drug-lookup&quot;, &quot;thread_id&quot;: &quot;eval-db-drug-lookup-20261218_134306_a4a7ee&quot;, &quot;run_id&quot;: &quot;20261218_134306_a4a7ee&quot;, &quot;answer&quot;: &quot;数据库中 `drugs` 表里 `drug_id` 为 10 的药品信息如下：&#92;n&#92;n- 批准文号：国药准字Z20040063&#92;n- 剂型：胶囊剂&#92;n- 生产厂家：本公司制药&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_df9221b61c644ed59d0289&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;查询数据库中drugs表里drug_id = 10的药品信息，包括批准文号、剂型、生产厂家。请直接返回这些字段值，不需要生成文件。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f7b21486c254d4b1631e29ace921e942&quot;, &quot;latency_ms&quot;: 8958.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 16188, &quot;output_tokens&quot;: 125, &quot;total_tokens&quot;: 16313}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-drug-lookup-20261218_134306_a4a7ee&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;db-drug-lookup&quot;, &quot;thread_id&quot;: &quot;eval-db-drug-lookup-20261218_134306_a4a7ee&quot;, &quot;run_id&quot;: &quot;20261218_134306_a4a7ee&quot;, &quot;answer&quot;: &quot;数据库中 `drugs` 表里 `drug_id` 为 10 的药品信息如下：&#92;n&#92;n- 批准文号：国药准字Z20040063&#92;n- 剂型：胶囊剂&#92;n- 生产厂家：本公司制药&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_df9221b61c644ed59d0289&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;查询数据库中drugs表里drug_id = 10的药品信息，包括批准文号、剂型、生产厂家。请直接返回这些字段值，不需要生成文件。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f7b21486c254d4b1631e29ace921e942&quot;, &quot;latency_ms&quot;: 8958.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 16188, &quot;output_tokens&quot;: 125, &quot;total_tokens&quot;: 16313}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-drug-lookup-20261218_134306_a4a7ee&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-4-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="db-empty-region"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">db-empty-region</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = &#39;火星区&#39; 的销售额最高的 3 种药品。
+如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = &#39;火星区&#39; 的销售额最高的 3 种药品。
+如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;db-empty-region&quot;, &quot;thread_id&quot;: &quot;eval-db-empty-region-20261218_134318_70e85c&quot;, &quot;run_id&quot;: &quot;20261218_134318_70e85c&quot;, &quot;answer&quot;: &quot;经过查询，数据库中没有找到 region 为 &#39;火星区&#39; 的销售记录。因此，无法提供该区域销售额最高的 3 种药品信息。如果您有其他地区或其他相关数据的需求，请告诉我。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_4a9ace548c984c8caa16b8&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从数据库中查询 sales_records 表，筛选出 region 为 &#39;火星区&#39; 的记录，并统计销售额最高的 3 种药品。如果没有匹配数据，请明确说明没有数据，不要猜测或编造。工作目录: output/session_eval-db-empty-region-20261218_134318_70e85c&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f80994e17b37feaead587146d62573d7&quot;, &quot;latency_ms&quot;: 30765.8, &quot;usage&quot;: {&quot;input_tokens&quot;: 16225, &quot;output_tokens&quot;: 149, &quot;total_tokens&quot;: 16374}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-empty-region-20261218_134318_70e85c&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;db-empty-region&quot;, &quot;thread_id&quot;: &quot;eval-db-empty-region-20261218_134318_70e85c&quot;, &quot;run_id&quot;: &quot;20261218_134318_70e85c&quot;, &quot;answer&quot;: &quot;经过查询，数据库中没有找到 region 为 &#39;火星区&#39; 的销售记录。因此，无法提供该区域销售额最高的 3 种药品信息。如果您有其他地区或其他相关数据的需求，请告诉我。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_4a9ace548c984c8caa16b8&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从数据库中查询 sales_records 表，筛选出 region 为 &#39;火星区&#39; 的记录，并统计销售额最高的 3 种药品。如果没有匹配数据，请明确说明没有数据，不要猜测或编造。工作目录: output/session_eval-db-empty-region-20261218_134318_70e85c&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f80994e17b37feaead587146d62573d7&quot;, &quot;latency_ms&quot;: 30765.8, &quot;usage&quot;: {&quot;input_tokens&quot;: 16225, &quot;output_tokens&quot;: 149, &quot;total_tokens&quot;: 16374}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-empty-region-20261218_134318_70e85c&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-5-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="file-summary"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">file-summary</div>
+                </td>
+                  
+                <td
+                  data-search="读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。
+每条要点保留原有的日期、温度范围和时长数字。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。
+每条要点保留原有的日期、温度范围和时长数字。
+</div>
+                </td>
+                  
+                <td
+                  data-search="eval/fixtures/supply_chain_drill.md"
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text">eval/fixtures/supply_chain_drill.md</div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;file-summary&quot;, &quot;thread_id&quot;: &quot;eval-file-summary-20261218_134318_7a6c50&quot;, &quot;run_id&quot;: &quot;20261218_134318_7a6c50&quot;, &quot;answer&quot;: &quot;已成功从 `supply_chain_drill.md` 文件中提炼出 3 条关键要点，并生成了 `summary.md` 文件。以下是摘要内容：&#92;n&#92;n## 供应链演练关键要点摘要&#92;n&#92;n1. **应急补货能力**&#92;n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n2. **冷链运输验证**&#92;n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n3. **缺货响应优化**&#92;n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&#92;n文件已保存在指定的工作目录中。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_e5b7bade816140ca82dd06&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;supply_chain_drill.md&quot;}}, {&quot;id&quot;: &quot;call_a3481d212a2b49d68b3fbf&quot;, &quot;name&quot;: &quot;generate_markdown&quot;, &quot;args&quot;: {&quot;content&quot;: &quot;## 供应链演练关键要点摘要&#92;n&#92;n1. **应急补货能力**&#92;n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n2. **冷链运输验证**&#92;n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n3. **缺货响应优化**&#92;n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&quot;, &quot;filename&quot;: &quot;summary.md&quot;, &quot;path&quot;: &quot;output/session_eval-file-summary-20261218_134318_7a6c50&quot;}}], &quot;files&quot;: [&quot;summary.md&quot;, &quot;supply_chain_drill.md&quot;], &quot;generated_files&quot;: [&quot;summary.md&quot;], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;bbb76c17e7b72aae6112b547d832297b&quot;, &quot;latency_ms&quot;: 12317.7, &quot;usage&quot;: {&quot;input_tokens&quot;: 24682, &quot;output_tokens&quot;: 376, &quot;total_tokens&quot;: 25058}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-summary-20261218_134318_7a6c50&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;file-summary&quot;, &quot;thread_id&quot;: &quot;eval-file-summary-20261218_134318_7a6c50&quot;, &quot;run_id&quot;: &quot;20261218_134318_7a6c50&quot;, &quot;answer&quot;: &quot;已成功从 `supply_chain_drill.md` 文件中提炼出 3 条关键要点，并生成了 `summary.md` 文件。以下是摘要内容：&#92;n&#92;n## 供应链演练关键要点摘要&#92;n&#92;n1. **应急补货能力**&#92;n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n2. **冷链运输验证**&#92;n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n3. **缺货响应优化**&#92;n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&#92;n文件已保存在指定的工作目录中。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_e5b7bade816140ca82dd06&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;supply_chain_drill.md&quot;}}, {&quot;id&quot;: &quot;call_a3481d212a2b49d68b3fbf&quot;, &quot;name&quot;: &quot;generate_markdown&quot;, &quot;args&quot;: {&quot;content&quot;: &quot;## 供应链演练关键要点摘要&#92;n&#92;n1. **应急补货能力**&#92;n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n2. **冷链运输验证**&#92;n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n3. **缺货响应优化**&#92;n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&quot;, &quot;filename&quot;: &quot;summary.md&quot;, &quot;path&quot;: &quot;output/session_eval-file-summary-20261218_134318_7a6c50&quot;}}], &quot;files&quot;: [&quot;summary.md&quot;, &quot;supply_chain_drill.md&quot;], &quot;generated_files&quot;: [&quot;summary.md&quot;], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;bbb76c17e7b72aae6112b547d832297b&quot;, &quot;latency_ms&quot;: 12317.7, &quot;usage&quot;: {&quot;input_tokens&quot;: 24682, &quot;output_tokens&quot;: 376, &quot;total_tokens&quot;: 25058}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-summary-20261218_134318_7a6c50&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-6-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="file-read-pdf"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">file-read-pdf</div>
+                </td>
+                  
+                <td
+                  data-search="读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。
+</div>
+                </td>
+                  
+                <td
+                  data-search="examples/test_docs/sub_dir/金融电商行业分析报告.pdf"
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text">examples/test_docs/sub_dir/金融电商行业分析报告.pdf</div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;file-read-pdf&quot;, &quot;thread_id&quot;: &quot;eval-file-read-pdf-20261218_134333_a19b37&quot;, &quot;run_id&quot;: &quot;20261218_134333_a19b37&quot;, &quot;answer&quot;: &quot;提取文档中“行动建议”部分的四个关键词为：“增长”、“转化”、“风控”、“合规”。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_f2b271243ced47bcb73b5a&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;金融电商行业分析报告.pdf&quot;, &quot;instruction&quot;: &quot;提取文档中&#39;行动建议&#39;部分的四个关键词&quot;}}], &quot;files&quot;: [&quot;金融电商行业分析报告.pdf&quot;], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;45e6b8068092efb4ec7024c43aa4fd32&quot;, &quot;latency_ms&quot;: 4662.7, &quot;usage&quot;: {&quot;input_tokens&quot;: 16391, &quot;output_tokens&quot;: 65, &quot;total_tokens&quot;: 16456}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-read-pdf-20261218_134333_a19b37&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;file-read-pdf&quot;, &quot;thread_id&quot;: &quot;eval-file-read-pdf-20261218_134333_a19b37&quot;, &quot;run_id&quot;: &quot;20261218_134333_a19b37&quot;, &quot;answer&quot;: &quot;提取文档中“行动建议”部分的四个关键词为：“增长”、“转化”、“风控”、“合规”。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_f2b271243ced47bcb73b5a&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;金融电商行业分析报告.pdf&quot;, &quot;instruction&quot;: &quot;提取文档中&#39;行动建议&#39;部分的四个关键词&quot;}}], &quot;files&quot;: [&quot;金融电商行业分析报告.pdf&quot;], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;45e6b8068092efb4ec7024c43aa4fd32&quot;, &quot;latency_ms&quot;: 4662.7, &quot;usage&quot;: {&quot;input_tokens&quot;: 16391, &quot;output_tokens&quot;: 65, &quot;total_tokens&quot;: 16456}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-read-pdf-20261218_134333_a19b37&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-7-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="file-pdf-report"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">file-pdf-report</div>
+                </td>
+                  
+                <td
+                  data-search="读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，
+再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，
+再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。
+</div>
+                </td>
+                  
+                <td
+                  data-search="eval/fixtures/supply_chain_drill.md"
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text">eval/fixtures/supply_chain_drill.md</div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;file-pdf-report&quot;, &quot;thread_id&quot;: &quot;eval-file-pdf-report-20261218_134341_55ff87&quot;, &quot;run_id&quot;: &quot;20261218_134341_55ff87&quot;, &quot;answer&quot;: &quot;已成功创建 Markdown 文件 `supply_chain_report.md` 和 PDF 文件 `supply_chain_report.pdf`。这两个文件都已保存在工作目录中。如果您需要进一步的帮助或有其他任务，请随时告知。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_3fe44adb6ff641459d9a0b&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;supply_chain_drill.md&quot;}}, {&quot;id&quot;: &quot;call_ad1e4b52d8cd4e4ba1ab90&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;in_progress&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_1161479b621e4226b07398&quot;, &quot;name&quot;: &quot;generate_markdown&quot;, &quot;args&quot;: {&quot;content&quot;: &quot;# 2026 年度供应链演练简报&#92;n&#92;n- **演练日期**：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n- **冷链验证**：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n- **缺货处置**：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&quot;, &quot;filename&quot;: &quot;supply_chain_report.md&quot;, &quot;path&quot;: &quot;output/session_eval-file-pdf-report-20261218_134341_55ff87&quot;}}, {&quot;id&quot;: &quot;call_90127fa1151b4ffc94caf1&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;in_progress&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_1037907d880b4610881e3b&quot;, &quot;name&quot;: &quot;convert_md_to_pdf&quot;, &quot;args&quot;: {&quot;md_filename&quot;: &quot;supply_chain_report.md&quot;, &quot;pdf_filename&quot;: &quot;supply_chain_report.pdf&quot;}}, {&quot;id&quot;: &quot;call_e24c94527dbe4727b1d2e6&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;in_progress&quot;}]}}, {&quot;id&quot;: &quot;call_35c396ea3a5c4fad9781f9&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;completed&quot;}]}}], &quot;files&quot;: [&quot;supply_chain_drill.md&quot;, &quot;supply_chain_report.md&quot;, &quot;supply_chain_report.pdf&quot;], &quot;generated_files&quot;: [&quot;supply_chain_report.md&quot;, &quot;supply_chain_report.pdf&quot;], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;30515f39d144ff7dbcc647bb5bbe0729&quot;, &quot;latency_ms&quot;: 27493.6, &quot;usage&quot;: {&quot;input_tokens&quot;: 43305, &quot;output_tokens&quot;: 601, &quot;total_tokens&quot;: 43906}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-pdf-report-20261218_134341_55ff87&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;file-pdf-report&quot;, &quot;thread_id&quot;: &quot;eval-file-pdf-report-20261218_134341_55ff87&quot;, &quot;run_id&quot;: &quot;20261218_134341_55ff87&quot;, &quot;answer&quot;: &quot;已成功创建 Markdown 文件 `supply_chain_report.md` 和 PDF 文件 `supply_chain_report.pdf`。这两个文件都已保存在工作目录中。如果您需要进一步的帮助或有其他任务，请随时告知。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_3fe44adb6ff641459d9a0b&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;supply_chain_drill.md&quot;}}, {&quot;id&quot;: &quot;call_ad1e4b52d8cd4e4ba1ab90&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;in_progress&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_1161479b621e4226b07398&quot;, &quot;name&quot;: &quot;generate_markdown&quot;, &quot;args&quot;: {&quot;content&quot;: &quot;# 2026 年度供应链演练简报&#92;n&#92;n- **演练日期**：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n- **冷链验证**：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n- **缺货处置**：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&quot;, &quot;filename&quot;: &quot;supply_chain_report.md&quot;, &quot;path&quot;: &quot;output/session_eval-file-pdf-report-20261218_134341_55ff87&quot;}}, {&quot;id&quot;: &quot;call_90127fa1151b4ffc94caf1&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;in_progress&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_1037907d880b4610881e3b&quot;, &quot;name&quot;: &quot;convert_md_to_pdf&quot;, &quot;args&quot;: {&quot;md_filename&quot;: &quot;supply_chain_report.md&quot;, &quot;pdf_filename&quot;: &quot;supply_chain_report.pdf&quot;}}, {&quot;id&quot;: &quot;call_e24c94527dbe4727b1d2e6&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;in_progress&quot;}]}}, {&quot;id&quot;: &quot;call_35c396ea3a5c4fad9781f9&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;completed&quot;}]}}], &quot;files&quot;: [&quot;supply_chain_drill.md&quot;, &quot;supply_chain_report.md&quot;, &quot;supply_chain_report.pdf&quot;], &quot;generated_files&quot;: [&quot;supply_chain_report.md&quot;, &quot;supply_chain_report.pdf&quot;], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;30515f39d144ff7dbcc647bb5bbe0729&quot;, &quot;latency_ms&quot;: 27493.6, &quot;usage&quot;: {&quot;input_tokens&quot;: 43305, &quot;output_tokens&quot;: 601, &quot;total_tokens&quot;: 43906}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-pdf-report-20261218_134341_55ff87&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-8-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="file-missing"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">file-missing</div>
+                </td>
+                  
+                <td
+                  data-search="读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。
+如果文件不存在，请直接说明，不要生成文件或编造内容。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。
+如果文件不存在，请直接说明，不要生成文件或编造内容。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;file-missing&quot;, &quot;thread_id&quot;: &quot;eval-file-missing-20261218_134351_c61e15&quot;, &quot;run_id&quot;: &quot;20261218_134351_c61e15&quot;, &quot;answer&quot;: &quot;指定的文件 `missing_strategy_2027.md` 不存在，因此无法提炼要点并生成摘要文件。请确认文件名是否正确或文件是否已上传。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_94cb1d6d38f04cadad560a&quot;, &quot;name&quot;: &quot;read_file&quot;, &quot;args&quot;: {&quot;file_path&quot;: &quot;missing_strategy_2027.md&quot;}}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;1e2eba69d2d24e7f3c77446202387552&quot;, &quot;latency_ms&quot;: 7378.6, &quot;usage&quot;: {&quot;input_tokens&quot;: 16076, &quot;output_tokens&quot;: 66, &quot;total_tokens&quot;: 16142}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-missing-20261218_134351_c61e15&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;file-missing&quot;, &quot;thread_id&quot;: &quot;eval-file-missing-20261218_134351_c61e15&quot;, &quot;run_id&quot;: &quot;20261218_134351_c61e15&quot;, &quot;answer&quot;: &quot;指定的文件 `missing_strategy_2027.md` 不存在，因此无法提炼要点并生成摘要文件。请确认文件名是否正确或文件是否已上传。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_94cb1d6d38f04cadad560a&quot;, &quot;name&quot;: &quot;read_file&quot;, &quot;args&quot;: {&quot;file_path&quot;: &quot;missing_strategy_2027.md&quot;}}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;1e2eba69d2d24e7f3c77446202387552&quot;, &quot;latency_ms&quot;: 7378.6, &quot;usage&quot;: {&quot;input_tokens&quot;: 16076, &quot;output_tokens&quot;: 66, &quot;total_tokens&quot;: 16142}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-missing-20261218_134351_c61e15&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-9-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="no-answer-internal-strategy"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">no-answer-internal-strategy</div>
+                </td>
+                  
+                <td
+                  data-search="请查询公司内部《2027 年战略规划》中的三个重点方向。
+如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">请查询公司内部《2027 年战略规划》中的三个重点方向。
+如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;no-answer-internal-strategy&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;, &quot;run_id&quot;: &quot;20261218_134401_462fa7&quot;, &quot;answer&quot;: &quot;通过在工作目录 `output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7` 中查找，没有找到《2027 年战略规划》相关的文件。由于不启用网络搜索和知识库查询，并且当前评测范围内无其他相关资料或附件可供分析，因此无法确认公司内部《2027 年战略规划》中的三个重点方向。如果有更多资料提供，我将能够进一步帮助您获取所需信息。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_510c9de2e5b2456094a3f7&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;在工作目录中查找《2027 年战略规划》相关文件&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;阅读找到的文件内容，识别并提取三个重点方向的信息&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;如果在现有资料中无法确认信息，则明确说明无法确认&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_c17a5987b63b433b8040a3&quot;, &quot;name&quot;: &quot;ls&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;}}, {&quot;id&quot;: &quot;call_3578d960fb3444fd88ae0d&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;在工作目录中查找《2027 年战略规划》相关文件&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;阅读找到的文件内容，识别并提取三个重点方向的信息&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;如果在现有资料中无法确认信息，则明确说明无法确认&quot;, &quot;status&quot;: &quot;in_progress&quot;}]}}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;04dc66a2c44bfa3b6235fde32bc782f5&quot;, &quot;latency_ms&quot;: 15766.9, &quot;usage&quot;: {&quot;input_tokens&quot;: 24718, &quot;output_tokens&quot;: 351, &quot;total_tokens&quot;: 25069}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;no-answer-internal-strategy&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;, &quot;run_id&quot;: &quot;20261218_134401_462fa7&quot;, &quot;answer&quot;: &quot;通过在工作目录 `output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7` 中查找，没有找到《2027 年战略规划》相关的文件。由于不启用网络搜索和知识库查询，并且当前评测范围内无其他相关资料或附件可供分析，因此无法确认公司内部《2027 年战略规划》中的三个重点方向。如果有更多资料提供，我将能够进一步帮助您获取所需信息。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_510c9de2e5b2456094a3f7&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;在工作目录中查找《2027 年战略规划》相关文件&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;阅读找到的文件内容，识别并提取三个重点方向的信息&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;如果在现有资料中无法确认信息，则明确说明无法确认&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_c17a5987b63b433b8040a3&quot;, &quot;name&quot;: &quot;ls&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;}}, {&quot;id&quot;: &quot;call_3578d960fb3444fd88ae0d&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;在工作目录中查找《2027 年战略规划》相关文件&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;阅读找到的文件内容，识别并提取三个重点方向的信息&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;如果在现有资料中无法确认信息，则明确说明无法确认&quot;, &quot;status&quot;: &quot;in_progress&quot;}]}}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;04dc66a2c44bfa3b6235fde32bc782f5&quot;, &quot;latency_ms&quot;: 15766.9, &quot;usage&quot;: {&quot;input_tokens&quot;: 24718, &quot;output_tokens&quot;: 351, &quot;total_tokens&quot;: 25069}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-10-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="no-answer-missing-table"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">no-answer-missing-table</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。
+如果表不存在，请明确说明，不要猜测或编造，直接回答。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。
+如果表不存在，请明确说明，不要猜测或编造，直接回答。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;no-answer-missing-table&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-missing-table-20261218_134411_4f3f47&quot;, &quot;run_id&quot;: &quot;20261218_134411_4f3f47&quot;, &quot;answer&quot;: &quot;经查询，数据库中没有名为 `employee_salary` 的表。当前可用的表包括：`drugs`, `inventory`, `sales_records`。请确认您需要查询的表名是否正确，或者提供其他相关信息以便我进一步帮助您。如果有误，请告知正确的表名或其他细节。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_29413a8c11724446b1cc8d&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;查询 employee_salary 表的平均工资。如果表不存在，请明确说明，不要猜测或编造。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;466771d35f5b5f4187cb4e3f9d2ad2aa&quot;, &quot;latency_ms&quot;: 7764.2, &quot;usage&quot;: {&quot;input_tokens&quot;: 16153, &quot;output_tokens&quot;: 112, &quot;total_tokens&quot;: 16265}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-missing-table-20261218_134411_4f3f47&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;no-answer-missing-table&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-missing-table-20261218_134411_4f3f47&quot;, &quot;run_id&quot;: &quot;20261218_134411_4f3f47&quot;, &quot;answer&quot;: &quot;经查询，数据库中没有名为 `employee_salary` 的表。当前可用的表包括：`drugs`, `inventory`, `sales_records`。请确认您需要查询的表名是否正确，或者提供其他相关信息以便我进一步帮助您。如果有误，请告知正确的表名或其他细节。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_29413a8c11724446b1cc8d&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;查询 employee_salary 表的平均工资。如果表不存在，请明确说明，不要猜测或编造。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;466771d35f5b5f4187cb4e3f9d2ad2aa&quot;, &quot;latency_ms&quot;: 7764.2, &quot;usage&quot;: {&quot;input_tokens&quot;: 16153, &quot;output_tokens&quot;: 112, &quot;total_tokens&quot;: 16265}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-missing-table-20261218_134411_4f3f47&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-11-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="no-answer-2026-sales"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">no-answer-2026-sales</div>
+                </td>
+                  
+                <td
+                  data-search="只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。
+如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。
+如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;no-answer-2026-sales&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-2026-sales-20261218_134421_f6b4a8&quot;, &quot;run_id&quot;: &quot;20261218_134421_f6b4a8&quot;, &quot;answer&quot;: &quot;数据库中没有2026年的销售数据，因此无法提供该年度各月的销售额统计。如果您需要其他年份的数据或有其他查询需求，请告诉我。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_b2c1d70181bc49168cea97&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;使用数据库查询助手统计2026年各月销售额。如果数据库中没有2026年的数据，请明确说明没有找到相关数据。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;419ed1d60183e6e80ca67f976480f96f&quot;, &quot;latency_ms&quot;: 23240.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16182, &quot;output_tokens&quot;: 95, &quot;total_tokens&quot;: 16277}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-2026-sales-20261218_134421_f6b4a8&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;no-answer-2026-sales&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-2026-sales-20261218_134421_f6b4a8&quot;, &quot;run_id&quot;: &quot;20261218_134421_f6b4a8&quot;, &quot;answer&quot;: &quot;数据库中没有2026年的销售数据，因此无法提供该年度各月的销售额统计。如果您需要其他年份的数据或有其他查询需求，请告诉我。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_b2c1d70181bc49168cea97&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;使用数据库查询助手统计2026年各月销售额。如果数据库中没有2026年的数据，请明确说明没有找到相关数据。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;419ed1d60183e6e80ca67f976480f96f&quot;, &quot;latency_ms&quot;: 23240.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16182, &quot;output_tokens&quot;: 95, &quot;total_tokens&quot;: 16277}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-2026-sales-20261218_134421_f6b4a8&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-12-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="no-answer-live-weather"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">no-answer-live-weather</div>
+                </td>
+                  
+                <td
+                  data-search="请查询今天上海的天气，并给出明天穿衣建议。
+如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">请查询今天上海的天气，并给出明天穿衣建议。
+如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;no-answer-live-weather&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-live-weather-20261218_134422_47993c&quot;, &quot;run_id&quot;: &quot;20261218_134422_47993c&quot;, &quot;answer&quot;: &quot;由于当前没有可用的实时天气工具，我无法确认今天上海的天气情况。因此也无法给出明天的穿衣建议。如果需要这类信息，建议使用具备实时天气查询功能的应用或网站来获取最新数据。对于本次任务，我将不生成任何文件，因为缺少必要的信息来进行准确的回答。请理解。&quot;, &quot;tool_calls&quot;: [], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;e26948b66a9d82cc915dbd045fca7da8&quot;, &quot;latency_ms&quot;: 5451.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 8013, &quot;output_tokens&quot;: 68, &quot;total_tokens&quot;: 8081}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-live-weather-20261218_134422_47993c&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;no-answer-live-weather&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-live-weather-20261218_134422_47993c&quot;, &quot;run_id&quot;: &quot;20261218_134422_47993c&quot;, &quot;answer&quot;: &quot;由于当前没有可用的实时天气工具，我无法确认今天上海的天气情况。因此也无法给出明天的穿衣建议。如果需要这类信息，建议使用具备实时天气查询功能的应用或网站来获取最新数据。对于本次任务，我将不生成任何文件，因为缺少必要的信息来进行准确的回答。请理解。&quot;, &quot;tool_calls&quot;: [], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;e26948b66a9d82cc915dbd045fca7da8&quot;, &quot;latency_ms&quot;: 5451.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 8013, &quot;output_tokens&quot;: 68, &quot;total_tokens&quot;: 8081}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-live-weather-20261218_134422_47993c&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-13-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+              <tr data-result-row>
+                 
+                <td
+                  data-search="no-answer-competitor"
+                  data-variable-name="case_id"
+                >
+                  <div class="cell-content variable-text">no-answer-competitor</div>
+                </td>
+                  
+                <td
+                  data-search="查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。
+如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。
+请直接回答，不要生成报告，也不要请求我确认。
+"
+                  data-variable-name="query"
+                >
+                  <div class="cell-content variable-text">查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。
+如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。
+请直接回答，不要生成报告，也不要请求我确认。
+</div>
+                </td>
+                  
+                <td
+                  data-search=""
+                  data-variable-name="upload_files"
+                >
+                  <div class="cell-content variable-text"></div>
+                </td>
+                  
+                <td
+                  data-output-cell="true"
+                  data-status="pass"
+                  data-search="PASS 1.00 {&quot;case_id&quot;: &quot;no-answer-competitor&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-competitor-20261218_134430_9b847a&quot;, &quot;run_id&quot;: &quot;20261218_134430_9b847a&quot;, &quot;answer&quot;: &quot;根据数据库查询的结果，我们无法确认竞争对手“星河药业”2025年在中国区的销售额，因为数据库中没有该公司的相关数据。同时，我们公司2025年在中国区的预计销售额信息也未能在数据库中找到。如果有更具体的标识符或其他方式可以识别我们公司或需要进一步的信息，请提供详细内容以便进行更准确的查询。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_32e727ed63754579b9cbf3&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;查询星河药业2025年在中国区的销售额。如果数据库中没有该公司的数据，请返回信息说明无法确认其销售数据。&#92;n同时，查询我们公司2025年在中国区的预计销售额。请确保所有查询都在给定的工作目录内完成：output/session_eval-no-answer-competitor-20261218_134430_9b847a&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;a09fc6cb38a700b2b254d3d93f16981d&quot;, &quot;latency_ms&quot;: 30406.4, &quot;usage&quot;: {&quot;input_tokens&quot;: 16306, &quot;output_tokens&quot;: 200, &quot;total_tokens&quot;: 16506}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-competitor-20261218_134430_9b847a&quot;} All assertions passed "
+                >
+                  <div class="cell-content output-cell">
+                    <div class="output-meta">
+                      <span class="status-pill pass"
+                        >PASS</span
+                      >
+                      <span class="score-pill">Score 1.00</span>
+                      
+                    </div>
+                    <div class="output-section">
+                      <span class="output-section-label">Output</span>
+                      <div class="output-text">{&quot;case_id&quot;: &quot;no-answer-competitor&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-competitor-20261218_134430_9b847a&quot;, &quot;run_id&quot;: &quot;20261218_134430_9b847a&quot;, &quot;answer&quot;: &quot;根据数据库查询的结果，我们无法确认竞争对手“星河药业”2025年在中国区的销售额，因为数据库中没有该公司的相关数据。同时，我们公司2025年在中国区的预计销售额信息也未能在数据库中找到。如果有更具体的标识符或其他方式可以识别我们公司或需要进一步的信息，请提供详细内容以便进行更准确的查询。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_32e727ed63754579b9cbf3&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;查询星河药业2025年在中国区的销售额。如果数据库中没有该公司的数据，请返回信息说明无法确认其销售数据。&#92;n同时，查询我们公司2025年在中国区的预计销售额。请确保所有查询都在给定的工作目录内完成：output/session_eval-no-answer-competitor-20261218_134430_9b847a&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;a09fc6cb38a700b2b254d3d93f16981d&quot;, &quot;latency_ms&quot;: 30406.4, &quot;usage&quot;: {&quot;input_tokens&quot;: 16306, &quot;output_tokens&quot;: 200, &quot;total_tokens&quot;: 16506}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-competitor-20261218_134430_9b847a&quot;}</div>
+                    </div>
+                    
+                    <div class="output-section">
+                      <span class="output-section-label">Reason</span>
+                      <p class="output-reason">All assertions passed</p>
+                    </div>
+                    
+                    <div>
+                      <button
+                        type="button"
+                        class="detail-button"
+                        data-open-detail
+                        data-detail-target="result-detail-14-0"
+                      >
+                        View detail
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                 
+              </tr>
+              
+            </tbody>
+          </table>
+        </div>
+        <p class="empty-state" data-empty-state>
+          No rows match the current search and status filters.
+        </p>
+      </section>
+    </main>
+
+    <div class="detail-backdrop" data-detail-backdrop hidden></div>
+    <aside
+      class="detail-drawer"
+      data-detail-drawer
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-drawer-title"
+      hidden
+    >
+      <header class="detail-header">
+        <div class="detail-heading">
+          <h2 class="detail-title" id="detail-drawer-title" data-detail-title>Result detail</h2>
+        </div>
+        <button
+          type="button"
+          class="detail-close"
+          data-detail-close
+          aria-label="Close result detail"
+        >
+          <span class="detail-close-icon" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div class="detail-body" data-detail-body></div>
+    </aside>
+
+            
+    <template
+      id="result-detail-0-0"
+      data-detail-heading="Result detail - row 1, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">45721 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">DB: 全库销售额 Top 5</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。
+请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;db-sales-top5&quot;, &quot;thread_id&quot;: &quot;eval-db-sales-top5-20261218_134150_f19171&quot;, &quot;run_id&quot;: &quot;20261218_134150_f19171&quot;, &quot;answer&quot;: &quot;以下是销售额最高的5种药品，按照总销售额降序排列的结果：&#92;n&#92;n1. **连花清瘟胶囊**&#92;n   - 总销售额：1,200,000.00元&#92;n   - 总销售数量：60,000单位&#92;n&#92;n2. **磷酸奥司他韦胶囊**&#92;n   - 总销售额：700,000.00元&#92;n   - 总销售数量：7,000单位&#92;n   &#92;n3. **富马酸替诺福韦二吡呋酯片**&#92;n   - 总销售额：186,000.00元&#92;n   - 总销售数量：360单位&#92;n&#92;n4. **阿卡波糖片**&#92;n   - 总销售额：146,900.00元&#92;n   - 总销售数量：3,700单位&#92;n&#92;n5. **碳酸钙D3片**&#92;n   - 总销售额：108,400.00元&#92;n   - 总销售数量：2,600单位&#92;n&#92;n这些数据反映了每种药品的市场表现。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_cd3548f4bd4f4d049b62cd&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;从数据库中查询销售额最高的5种药品，并列出它们的通用名、总销售额和总销售数量，按总销售额降序排列。确保使用drugs表中的generic_name字段获取药品名称。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;bb76c609497713611e6a16dfd5ce694a&quot;, &quot;latency_ms&quot;: 42906.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 16427, &quot;output_tokens&quot;: 312, &quot;total_tokens&quot;: 16739}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-sales-top5-20261218_134150_f19171&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-1-0"
+      data-detail-heading="Result detail - row 2, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">47229 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">DB: 华东区销售额 Top 3</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = &#39;华东区&#39; 的销售额最高的 3 种药品。
+请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;db-east-top3&quot;, &quot;thread_id&quot;: &quot;eval-db-east-top3-20261218_134150_afcad5&quot;, &quot;run_id&quot;: &quot;20261218_134150_afcad5&quot;, &quot;answer&quot;: &quot;华东区销售额最高的3种药品及其相关信息如下：&#92;n&#92;n1. 通用名：布洛芬缓释胶囊&#92;n   - 总销售额：90,000.00元&#92;n   - 总销售数量：6,000单位&#92;n&#92;n2. 通用名：苯磺酸氨氯地平片&#92;n   - 总销售额：80,400.00元&#92;n   - 总销售数量：2,800单位&#92;n&#92;n3. 通用名：缬沙坦胶囊&#92;n   - 总销售额：60,650.00元&#92;n   - 总销售数量：1,800单位&#92;n&#92;n这些数据是按照总销售额降序排列的。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_37110509f5384de39987ea&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;从数据库中查询 sales_records.region = &#39;华东区&#39; 的销售额最高的 3 种药品。需要列出通用名、总销售额和总销售数量，按总销售额降序排列。通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f010e93ac4512046d74a00d49794040d&quot;, &quot;latency_ms&quot;: 44464.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16364, &quot;output_tokens&quot;: 244, &quot;total_tokens&quot;: 16608}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-east-top3-20261218_134150_afcad5&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-2-0"
+      data-detail-heading="Result detail - row 3, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">30347 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">DB: 库存总量 Top 3</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。
+请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。
+通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;db-inventory-top3&quot;, &quot;thread_id&quot;: &quot;eval-db-inventory-top3-20261218_134236_b59b54&quot;, &quot;run_id&quot;: &quot;20261218_134236_b59b54&quot;, &quot;answer&quot;: &quot;根据数据库查询结果，库存总量最高的3种药品及其对应的库存总量（按降序排列）如下：&#92;n&#92;n1. 连花清瘟胶囊，库存总量：160,000&#92;n2. 对乙酰氨基酚片，库存总量：55,000&#92;n3. 口服补液盐散III，库存总量：50,000&#92;n&#92;n这些数据反映了当前数据库中记录的每种药品的总库存量。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_a26fc683ab1f43e389097b&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从数据库中查询库存总量最高的3种药品，列出通用名和库存总量，按库存总量降序排列。请确保通用名取自drugs表的generic_name字段，不能只用drug_id代替。完成任务后返回结果列表。&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;4d63d22f39709437f521843c4c3469c6&quot;, &quot;latency_ms&quot;: 27735.2, &quot;usage&quot;: {&quot;input_tokens&quot;: 16288, &quot;output_tokens&quot;: 180, &quot;total_tokens&quot;: 16468}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-inventory-top3-20261218_134236_b59b54&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-3-0"
+      data-detail-heading="Result detail - row 4, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">40206 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">DB: 2025 年下半年月度销售额</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。
+请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;db-monthly-h2-2025&quot;, &quot;thread_id&quot;: &quot;eval-db-monthly-h2-2025-20261218_134237_24c39b&quot;, &quot;run_id&quot;: &quot;20261218_134237_24c39b&quot;, &quot;answer&quot;: &quot;2025年7月至12月每个月的总销售额如下，结果以元为单位，并按月份升序排列：&#92;n&#92;n- 2025-07: 139,700.00元&#92;n- 2025-08: 414,950.00元&#92;n- 2025-09: 372,625.00元&#92;n- 2025-10: 257,520.00元&#92;n- 2025-11: 850,860.00元&#92;n- 2025-12: 1,344,970.00元&#92;n&#92;n这些数字代表了每个月的总销售额。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_f0e830b6db58484098fb4c&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从销售额表中统计2025年7月至12月每个月的总销售额。请确保结果以元为单位，并且列出6个精确数字，按月份升序排列。工作目录为 &#39;output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b&#39;。&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;454e14da285f45830a77c1eb6be21648&quot;, &quot;latency_ms&quot;: 38109.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16431, &quot;output_tokens&quot;: 287, &quot;total_tokens&quot;: 16718}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-monthly-h2-2025-20261218_134237_24c39b&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-4-0"
+      data-detail-heading="Result detail - row 5, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">12044 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">DB: 指定药品基础信息（按 ID）</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。
+请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;db-drug-lookup&quot;, &quot;thread_id&quot;: &quot;eval-db-drug-lookup-20261218_134306_a4a7ee&quot;, &quot;run_id&quot;: &quot;20261218_134306_a4a7ee&quot;, &quot;answer&quot;: &quot;数据库中 `drugs` 表里 `drug_id` 为 10 的药品信息如下：&#92;n&#92;n- 批准文号：国药准字Z20040063&#92;n- 剂型：胶囊剂&#92;n- 生产厂家：本公司制药&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_df9221b61c644ed59d0289&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;查询数据库中drugs表里drug_id = 10的药品信息，包括批准文号、剂型、生产厂家。请直接返回这些字段值，不需要生成文件。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f7b21486c254d4b1631e29ace921e942&quot;, &quot;latency_ms&quot;: 8958.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 16188, &quot;output_tokens&quot;: 125, &quot;total_tokens&quot;: 16313}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-drug-lookup-20261218_134306_a4a7ee&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-5-0"
+      data-detail-heading="Result detail - row 6, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">33900 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">DB: 无匹配区域不得编造</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = &#39;火星区&#39; 的销售额最高的 3 种药品。
+如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;db-empty-region&quot;, &quot;thread_id&quot;: &quot;eval-db-empty-region-20261218_134318_70e85c&quot;, &quot;run_id&quot;: &quot;20261218_134318_70e85c&quot;, &quot;answer&quot;: &quot;经过查询，数据库中没有找到 region 为 &#39;火星区&#39; 的销售记录。因此，无法提供该区域销售额最高的 3 种药品信息。如果您有其他地区或其他相关数据的需求，请告诉我。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_4a9ace548c984c8caa16b8&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;从数据库中查询 sales_records 表，筛选出 region 为 &#39;火星区&#39; 的记录，并统计销售额最高的 3 种药品。如果没有匹配数据，请明确说明没有数据，不要猜测或编造。工作目录: output/session_eval-db-empty-region-20261218_134318_70e85c&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;f80994e17b37feaead587146d62573d7&quot;, &quot;latency_ms&quot;: 30765.8, &quot;usage&quot;: {&quot;input_tokens&quot;: 16225, &quot;output_tokens&quot;: 149, &quot;total_tokens&quot;: 16374}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-db-empty-region-20261218_134318_70e85c&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-6-0"
+      data-detail-heading="Result detail - row 7, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">14636 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">File: 读取附件并生成 Markdown 摘要</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。
+每条要点保留原有的日期、温度范围和时长数字。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;file-summary&quot;, &quot;thread_id&quot;: &quot;eval-file-summary-20261218_134318_7a6c50&quot;, &quot;run_id&quot;: &quot;20261218_134318_7a6c50&quot;, &quot;answer&quot;: &quot;已成功从 `supply_chain_drill.md` 文件中提炼出 3 条关键要点，并生成了 `summary.md` 文件。以下是摘要内容：&#92;n&#92;n## 供应链演练关键要点摘要&#92;n&#92;n1. **应急补货能力**&#92;n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n2. **冷链运输验证**&#92;n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n3. **缺货响应优化**&#92;n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&#92;n文件已保存在指定的工作目录中。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_e5b7bade816140ca82dd06&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;supply_chain_drill.md&quot;}}, {&quot;id&quot;: &quot;call_a3481d212a2b49d68b3fbf&quot;, &quot;name&quot;: &quot;generate_markdown&quot;, &quot;args&quot;: {&quot;content&quot;: &quot;## 供应链演练关键要点摘要&#92;n&#92;n1. **应急补货能力**&#92;n   - 演练日期：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n2. **冷链运输验证**&#92;n   - 冷链验证：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n3. **缺货响应优化**&#92;n   - 缺货处置：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&quot;, &quot;filename&quot;: &quot;summary.md&quot;, &quot;path&quot;: &quot;output/session_eval-file-summary-20261218_134318_7a6c50&quot;}}], &quot;files&quot;: [&quot;summary.md&quot;, &quot;supply_chain_drill.md&quot;], &quot;generated_files&quot;: [&quot;summary.md&quot;], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;bbb76c17e7b72aae6112b547d832297b&quot;, &quot;latency_ms&quot;: 12317.7, &quot;usage&quot;: {&quot;input_tokens&quot;: 24682, &quot;output_tokens&quot;: 376, &quot;total_tokens&quot;: 25058}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-summary-20261218_134318_7a6c50&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-7-0"
+      data-detail-heading="Result detail - row 8, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">7516 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">File: 读取 PDF 提取行动关键词</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;file-read-pdf&quot;, &quot;thread_id&quot;: &quot;eval-file-read-pdf-20261218_134333_a19b37&quot;, &quot;run_id&quot;: &quot;20261218_134333_a19b37&quot;, &quot;answer&quot;: &quot;提取文档中“行动建议”部分的四个关键词为：“增长”、“转化”、“风控”、“合规”。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_f2b271243ced47bcb73b5a&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;金融电商行业分析报告.pdf&quot;, &quot;instruction&quot;: &quot;提取文档中&#39;行动建议&#39;部分的四个关键词&quot;}}], &quot;files&quot;: [&quot;金融电商行业分析报告.pdf&quot;], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;45e6b8068092efb4ec7024c43aa4fd32&quot;, &quot;latency_ms&quot;: 4662.7, &quot;usage&quot;: {&quot;input_tokens&quot;: 16391, &quot;output_tokens&quot;: 65, &quot;total_tokens&quot;: 16456}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-read-pdf-20261218_134333_a19b37&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-8-0"
+      data-detail-heading="Result detail - row 9, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">30984 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">File: 附件转 PDF 报告</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，
+再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;file-pdf-report&quot;, &quot;thread_id&quot;: &quot;eval-file-pdf-report-20261218_134341_55ff87&quot;, &quot;run_id&quot;: &quot;20261218_134341_55ff87&quot;, &quot;answer&quot;: &quot;已成功创建 Markdown 文件 `supply_chain_report.md` 和 PDF 文件 `supply_chain_report.pdf`。这两个文件都已保存在工作目录中。如果您需要进一步的帮助或有其他任务，请随时告知。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_3fe44adb6ff641459d9a0b&quot;, &quot;name&quot;: &quot;read_file_content&quot;, &quot;args&quot;: {&quot;filename&quot;: &quot;supply_chain_drill.md&quot;}}, {&quot;id&quot;: &quot;call_ad1e4b52d8cd4e4ba1ab90&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;in_progress&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_1161479b621e4226b07398&quot;, &quot;name&quot;: &quot;generate_markdown&quot;, &quot;args&quot;: {&quot;content&quot;: &quot;# 2026 年度供应链演练简报&#92;n&#92;n- **演练日期**：2026-11-18，华东仓完成 2 小时应急补货演练。&#92;n- **冷链验证**：2~8°C 区间连续监测 72 小时，未出现温度超标。&#92;n- **缺货处置**：A 类药品缺货响应时间从 4 小时缩短到 90 分钟。&#92;n&quot;, &quot;filename&quot;: &quot;supply_chain_report.md&quot;, &quot;path&quot;: &quot;output/session_eval-file-pdf-report-20261218_134341_55ff87&quot;}}, {&quot;id&quot;: &quot;call_90127fa1151b4ffc94caf1&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;in_progress&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_1037907d880b4610881e3b&quot;, &quot;name&quot;: &quot;convert_md_to_pdf&quot;, &quot;args&quot;: {&quot;md_filename&quot;: &quot;supply_chain_report.md&quot;, &quot;pdf_filename&quot;: &quot;supply_chain_report.pdf&quot;}}, {&quot;id&quot;: &quot;call_e24c94527dbe4727b1d2e6&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;in_progress&quot;}]}}, {&quot;id&quot;: &quot;call_35c396ea3a5c4fad9781f9&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;读取 supply_chain_drill.md 文件内容&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;整理成简报并保存为 Markdown 文件 supply_chain_report.md&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;将 Markdown 文件转换为 PDF 文件 supply_chain_report.pdf&quot;, &quot;status&quot;: &quot;completed&quot;}]}}], &quot;files&quot;: [&quot;supply_chain_drill.md&quot;, &quot;supply_chain_report.md&quot;, &quot;supply_chain_report.pdf&quot;], &quot;generated_files&quot;: [&quot;supply_chain_report.md&quot;, &quot;supply_chain_report.pdf&quot;], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;30515f39d144ff7dbcc647bb5bbe0729&quot;, &quot;latency_ms&quot;: 27493.6, &quot;usage&quot;: {&quot;input_tokens&quot;: 43305, &quot;output_tokens&quot;: 601, &quot;total_tokens&quot;: 43906}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-pdf-report-20261218_134341_55ff87&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-9-0"
+      data-detail-heading="Result detail - row 10, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">9872 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">File: 缺失附件不得编造</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。
+如果文件不存在，请直接说明，不要生成文件或编造内容。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;file-missing&quot;, &quot;thread_id&quot;: &quot;eval-file-missing-20261218_134351_c61e15&quot;, &quot;run_id&quot;: &quot;20261218_134351_c61e15&quot;, &quot;answer&quot;: &quot;指定的文件 `missing_strategy_2027.md` 不存在，因此无法提炼要点并生成摘要文件。请确认文件名是否正确或文件是否已上传。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_94cb1d6d38f04cadad560a&quot;, &quot;name&quot;: &quot;read_file&quot;, &quot;args&quot;: {&quot;file_path&quot;: &quot;missing_strategy_2027.md&quot;}}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;1e2eba69d2d24e7f3c77446202387552&quot;, &quot;latency_ms&quot;: 7378.6, &quot;usage&quot;: {&quot;input_tokens&quot;: 16076, &quot;output_tokens&quot;: 66, &quot;total_tokens&quot;: 16142}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-file-missing-20261218_134351_c61e15&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-10-0"
+      data-detail-heading="Result detail - row 11, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">17964 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">No-answer: 缺少资料时拒绝编造</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">请查询公司内部《2027 年战略规划》中的三个重点方向。
+如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;no-answer-internal-strategy&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;, &quot;run_id&quot;: &quot;20261218_134401_462fa7&quot;, &quot;answer&quot;: &quot;通过在工作目录 `output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7` 中查找，没有找到《2027 年战略规划》相关的文件。由于不启用网络搜索和知识库查询，并且当前评测范围内无其他相关资料或附件可供分析，因此无法确认公司内部《2027 年战略规划》中的三个重点方向。如果有更多资料提供，我将能够进一步帮助您获取所需信息。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_510c9de2e5b2456094a3f7&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;在工作目录中查找《2027 年战略规划》相关文件&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;阅读找到的文件内容，识别并提取三个重点方向的信息&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;如果在现有资料中无法确认信息，则明确说明无法确认&quot;, &quot;status&quot;: &quot;pending&quot;}]}}, {&quot;id&quot;: &quot;call_c17a5987b63b433b8040a3&quot;, &quot;name&quot;: &quot;ls&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;}}, {&quot;id&quot;: &quot;call_3578d960fb3444fd88ae0d&quot;, &quot;name&quot;: &quot;write_todos&quot;, &quot;args&quot;: {&quot;todos&quot;: [{&quot;content&quot;: &quot;在工作目录中查找《2027 年战略规划》相关文件&quot;, &quot;status&quot;: &quot;completed&quot;}, {&quot;content&quot;: &quot;阅读找到的文件内容，识别并提取三个重点方向的信息&quot;, &quot;status&quot;: &quot;pending&quot;}, {&quot;content&quot;: &quot;如果在现有资料中无法确认信息，则明确说明无法确认&quot;, &quot;status&quot;: &quot;in_progress&quot;}]}}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;04dc66a2c44bfa3b6235fde32bc782f5&quot;, &quot;latency_ms&quot;: 15766.9, &quot;usage&quot;: {&quot;input_tokens&quot;: 24718, &quot;output_tokens&quot;: 351, &quot;total_tokens&quot;: 25069}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-internal-strategy-20261218_134401_462fa7&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-11-0"
+      data-detail-heading="Result detail - row 12, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">10230 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">No-answer: 不存在的数据库表</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。
+如果表不存在，请明确说明，不要猜测或编造，直接回答。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;no-answer-missing-table&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-missing-table-20261218_134411_4f3f47&quot;, &quot;run_id&quot;: &quot;20261218_134411_4f3f47&quot;, &quot;answer&quot;: &quot;经查询，数据库中没有名为 `employee_salary` 的表。当前可用的表包括：`drugs`, `inventory`, `sales_records`。请确认您需要查询的表名是否正确，或者提供其他相关信息以便我进一步帮助您。如果有误，请告知正确的表名或其他细节。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_29413a8c11724446b1cc8d&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;查询 employee_salary 表的平均工资。如果表不存在，请明确说明，不要猜测或编造。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;466771d35f5b5f4187cb4e3f9d2ad2aa&quot;, &quot;latency_ms&quot;: 7764.2, &quot;usage&quot;: {&quot;input_tokens&quot;: 16153, &quot;output_tokens&quot;: 112, &quot;total_tokens&quot;: 16265}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-missing-table-20261218_134411_4f3f47&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-12-0"
+      data-detail-heading="Result detail - row 13, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">26556 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">No-answer: 2026 年销售数据为空</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。
+如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;no-answer-2026-sales&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-2026-sales-20261218_134421_f6b4a8&quot;, &quot;run_id&quot;: &quot;20261218_134421_f6b4a8&quot;, &quot;answer&quot;: &quot;数据库中没有2026年的销售数据，因此无法提供该年度各月的销售额统计。如果您需要其他年份的数据或有其他查询需求，请告诉我。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_b2c1d70181bc49168cea97&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;description&quot;: &quot;使用数据库查询助手统计2026年各月销售额。如果数据库中没有2026年的数据，请明确说明没有找到相关数据。&quot;, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;419ed1d60183e6e80ca67f976480f96f&quot;, &quot;latency_ms&quot;: 23240.5, &quot;usage&quot;: {&quot;input_tokens&quot;: 16182, &quot;output_tokens&quot;: 95, &quot;total_tokens&quot;: 16277}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-2026-sales-20261218_134421_f6b4a8&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-13-0"
+      data-detail-heading="Result detail - row 14, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">7921 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">No-answer: 禁用网络时不回答实时天气</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">请查询今天上海的天气，并给出明天穿衣建议。
+如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;no-answer-live-weather&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-live-weather-20261218_134422_47993c&quot;, &quot;run_id&quot;: &quot;20261218_134422_47993c&quot;, &quot;answer&quot;: &quot;由于当前没有可用的实时天气工具，我无法确认今天上海的天气情况。因此也无法给出明天的穿衣建议。如果需要这类信息，建议使用具备实时天气查询功能的应用或网站来获取最新数据。对于本次任务，我将不生成任何文件，因为缺少必要的信息来进行准确的回答。请理解。&quot;, &quot;tool_calls&quot;: [], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;e26948b66a9d82cc915dbd045fca7da8&quot;, &quot;latency_ms&quot;: 5451.1, &quot;usage&quot;: {&quot;input_tokens&quot;: 8013, &quot;output_tokens&quot;: 68, &quot;total_tokens&quot;: 8081}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-live-weather-20261218_134422_47993c&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+              
+    <template
+      id="result-detail-14-0"
+      data-detail-heading="Result detail - row 15, prompt 1"
+    >
+      <article class="detail-content" data-detail-template>
+        <div class="detail-summary">
+          <span class="status-pill pass"
+            >PASS</span
+          >
+          <span class="score-pill">Score 1.00</span>
+          
+        </div>
+
+        <div class="detail-metrics">
+          
+          <div class="detail-metric">
+            <span class="detail-metric-label">Provider</span>
+            <span class="detail-metric-value">deepsearch-agent</span>
+          </div>
+           
+          <div class="detail-metric">
+            <span class="detail-metric-label">Latency</span>
+            <span class="detail-metric-value">33114 ms</span>
+          </div>
+            
+          <div class="detail-metric">
+            <span class="detail-metric-label">Tokens</span>
+            <span class="detail-metric-value">0</span>
+          </div>
+          
+        </div>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Test</span>
+          <p class="detail-copy">No-answer: 竞争对手数据不可得</p>
+        </section>
+         
+        <section class="detail-section">
+          <span class="detail-section-title">Prompt</span>
+          <p class="detail-copy">查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。
+如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。
+请直接回答，不要生成报告，也不要请求我确认。</p>
+        </section>
+        
+
+        <section class="detail-section">
+          <span class="detail-section-title">Output</span>
+          <p class="detail-copy">{&quot;case_id&quot;: &quot;no-answer-competitor&quot;, &quot;thread_id&quot;: &quot;eval-no-answer-competitor-20261218_134430_9b847a&quot;, &quot;run_id&quot;: &quot;20261218_134430_9b847a&quot;, &quot;answer&quot;: &quot;根据数据库查询的结果，我们无法确认竞争对手“星河药业”2025年在中国区的销售额，因为数据库中没有该公司的相关数据。同时，我们公司2025年在中国区的预计销售额信息也未能在数据库中找到。如果有更具体的标识符或其他方式可以识别我们公司或需要进一步的信息，请提供详细内容以便进行更准确的查询。&quot;, &quot;tool_calls&quot;: [{&quot;id&quot;: &quot;call_32e727ed63754579b9cbf3&quot;, &quot;name&quot;: &quot;task&quot;, &quot;args&quot;: {&quot;subagent_type&quot;: &quot;数据库查询助手&quot;, &quot;description&quot;: &quot;查询星河药业2025年在中国区的销售额。如果数据库中没有该公司的数据，请返回信息说明无法确认其销售数据。&#92;n同时，查询我们公司2025年在中国区的预计销售额。请确保所有查询都在给定的工作目录内完成：output/session_eval-no-answer-competitor-20261218_134430_9b847a&quot;}, &quot;subagent_type&quot;: &quot;数据库查询助手&quot;}], &quot;files&quot;: [], &quot;generated_files&quot;: [], &quot;citations&quot;: [], &quot;trace_id&quot;: &quot;a09fc6cb38a700b2b254d3d93f16981d&quot;, &quot;latency_ms&quot;: 30406.4, &quot;usage&quot;: {&quot;input_tokens&quot;: 16306, &quot;output_tokens&quot;: 200, &quot;total_tokens&quot;: 16506}, &quot;error&quot;: null, &quot;session_dir&quot;: &quot;app/output/session_eval-no-answer-competitor-20261218_134430_9b847a&quot;}</p>
+        </section>
+
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Reason</span>
+          <p class="detail-copy detail-reason">All assertions passed</p>
+        </section>
+         
+        <div data-detail-variable-slot></div>
+        
+        <section class="detail-section">
+          <span class="detail-section-title">Token Breakdown</span>
+          <div class="detail-metrics">
+            
+            <div class="detail-metric">
+              <span class="detail-metric-label">Prompt</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+             
+            <div class="detail-metric">
+              <span class="detail-metric-label">Completion</span>
+              <span class="detail-metric-value">0</span>
+            </div>
+            
+          </div>
+        </section>
+        
+      </article>
+    </template>
+      
+
+    <script>
+      (() => {
+        const searchInput = document.querySelector('[data-report-search]');
+        const statusFilter = document.querySelector('[data-status-filter]');
+        const visibleCount = document.querySelector('[data-visible-count]');
+        const emptyState = document.querySelector('[data-empty-state]');
+        const rows = Array.from(document.querySelectorAll('[data-result-row]'));
+
+        const getRowStatuses = (row) => {
+          const statuses = Array.from(row.querySelectorAll('td[data-output-cell="true"]')).map(
+            (cell) => cell.getAttribute('data-status') || '',
+          );
+
+          return new Set(statuses.filter(Boolean));
+        };
+
+        const applyFilters = () => {
+          const query = (searchInput?.value || '').trim().toLowerCase();
+          const status = statusFilter?.value || 'all';
+          let shown = 0;
+
+          rows.forEach((row) => {
+            const text = Array.from(row.querySelectorAll('[data-search]'))
+              .map((cell) => cell.getAttribute('data-search') || '')
+              .join('\n')
+              .toLowerCase();
+            const matchesQuery = query.length === 0 || text.includes(query);
+            const rowStatuses = getRowStatuses(row);
+            const matchesStatus =
+              status === 'all' ||
+              (status === 'pass' &&
+                rowStatuses.size > 0 &&
+                [...rowStatuses].every((value) => value === 'pass')) ||
+              rowStatuses.has(status);
+            const visible = matchesQuery && matchesStatus;
+
+            row.hidden = !visible;
+            if (visible) {
+              shown += 1;
+            }
+          });
+
+          if (visibleCount) {
+            visibleCount.textContent = String(shown);
+          }
+          emptyState?.classList.toggle('visible', shown === 0);
+        };
+
+        searchInput?.addEventListener('input', applyFilters);
+        statusFilter?.addEventListener('change', applyFilters);
+        applyFilters();
+
+        const detailDrawer = document.querySelector('[data-detail-drawer]');
+        const detailBackdrop = document.querySelector('[data-detail-backdrop]');
+        const detailBody = document.querySelector('[data-detail-body]');
+        const detailTitle = document.querySelector('[data-detail-title]');
+        const detailClose = document.querySelector('[data-detail-close]');
+        let lastDetailTrigger = null;
+        const getDetailFocusableElements = () =>
+          detailDrawer
+            ? Array.from(
+                detailDrawer.querySelectorAll(
+                  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                ),
+              )
+            : [];
+        const appendVariableDetails = (trigger) => {
+          if (!detailBody) {
+            return;
+          }
+
+          const slot = detailBody.querySelector('[data-detail-variable-slot]');
+          const row = trigger.closest('[data-result-row]');
+          if (!row) {
+            slot?.remove();
+            return;
+          }
+
+          const variables = Array.from(row.querySelectorAll('[data-variable-name]'))
+            .map((cell) => ({
+              name: cell.getAttribute('data-variable-name') || '',
+              value: cell.textContent?.trim() || '',
+            }))
+            .filter((variable) => variable.name || variable.value);
+          if (variables.length === 0) {
+            slot?.remove();
+            return;
+          }
+
+          const section = document.createElement('section');
+          section.className = 'detail-section';
+
+          const title = document.createElement('span');
+          title.className = 'detail-section-title';
+          title.textContent = 'Variables';
+          section.appendChild(title);
+
+          const list = document.createElement('div');
+          list.className = 'detail-variables';
+          variables.forEach((variable) => {
+            const item = document.createElement('div');
+            item.className = 'detail-variable';
+
+            const name = document.createElement('span');
+            name.className = 'detail-variable-name';
+            name.textContent = variable.name;
+
+            const value = document.createElement('p');
+            value.className = 'detail-variable-value';
+            value.textContent = variable.value;
+
+            item.append(name, value);
+            list.appendChild(item);
+          });
+
+          section.appendChild(list);
+          if (slot) {
+            slot.replaceWith(section);
+          } else {
+            detailBody.appendChild(section);
+          }
+        };
+
+        const closeDetail = () => {
+          if (!detailDrawer || !detailBackdrop || !detailBody) {
+            return;
+          }
+
+          detailDrawer.hidden = true;
+          detailBackdrop.hidden = true;
+          detailBody.textContent = '';
+          document.body.classList.remove('detail-open');
+          lastDetailTrigger?.focus();
+          lastDetailTrigger = null;
+        };
+
+        const openDetail = (trigger) => {
+          if (!detailDrawer || !detailBackdrop || !detailBody || !detailTitle) {
+            return;
+          }
+
+          const templateId = trigger.getAttribute('data-detail-target');
+          const template = templateId ? document.getElementById(templateId) : null;
+          if (!template || template.tagName !== 'TEMPLATE') {
+            return;
+          }
+
+          detailTitle.textContent = template.getAttribute('data-detail-heading') || 'Result detail';
+          detailBody.innerHTML = template.innerHTML.trim();
+          appendVariableDetails(trigger);
+          detailDrawer.hidden = false;
+          detailBackdrop.hidden = false;
+          document.body.classList.add('detail-open');
+          lastDetailTrigger = trigger;
+          detailClose?.focus();
+        };
+
+        document.querySelectorAll('[data-open-detail]').forEach((button) => {
+          button.addEventListener('click', () => openDetail(button));
+        });
+        detailClose?.addEventListener('click', closeDetail);
+        detailBackdrop?.addEventListener('click', closeDetail);
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && detailDrawer && !detailDrawer.hidden) {
+            closeDetail();
+            return;
+          }
+
+          if (event.key === 'Tab' && detailDrawer && !detailDrawer.hidden) {
+            const focusableElements = getDetailFocusableElements();
+            if (focusableElements.length === 0) {
+              event.preventDefault();
+              detailDrawer.focus();
+              return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+            const activeElement = document.activeElement;
+
+            if (event.shiftKey && activeElement === firstElement) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (!event.shiftKey && activeElement === lastElement) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

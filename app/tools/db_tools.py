@@ -35,6 +35,8 @@ def get_db_config():
         "collation": os.getenv("MYSQL_COLLATION", "utf8mb4_unicode_ci"),
         "autocommit": True,
         "sql_mode": os.getenv("MYSQL_SQL_MODE", "TRADITIONAL"),
+        # 强制纯 Python 驱动：mysql-connector C 扩展在并发建立连接时可能触发 SIGSEGV
+        "use_pure": True,
     }
 
     # 去掉未配置的可选项，避免把 None 传给 mysql.connector 造成连接参数异常

@@ -1,0 +1,331 @@
+description: DeepSearch Agents v1 offline eval (DB / file / no-answer, 15 cases)
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: "exec:../.venv/bin/python run_agent.py"
+    label: deepsearch-agent
+
+defaultTest:
+  options:
+    provider: deepseek:deepseek-flash
+
+tests:
+  # ---------------------------------------------------------------- DB (6)
+  - description: "DB: 全库销售额 Top 5"
+    vars:
+      case_id: db-sales-top5
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计全库销售额最高的 5 种药品。
+        请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+        通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const norm = (s) => String(s || '').replace(/[,，\s]/g, '').replace(/\.00(?=\D|$)/g, '');
+          const answer = norm(r.answer);
+          const expected = ['连花清瘟胶囊', '1200000', '60000', '磷酸奥司他韦胶囊', '700000', '7000', '富马酸替诺福韦二吡呋酯片', '186000', '360', '阿卡波糖片', '146900', '3700', '碳酸钙D3片', '108400', '2600'];
+          const missing = expected.filter((x) => !answer.includes(norm(x)));
+          if (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);
+          if (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');
+          return { pass: true, score: 1, reason: 'Top 5 药品、销售额、销量与数据库期望一致，且使用了数据库查询助手' };
+
+  - description: "DB: 华东区销售额 Top 3"
+    vars:
+      case_id: db-east-top3
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '华东区' 的销售额最高的 3 种药品。
+        请列出通用名、总销售额和总销售数量，按总销售额降序排列，直接回答，不要生成文件。
+        通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const norm = (s) => String(s || '').replace(/[,，\s]/g, '').replace(/\.00(?=\D|$)/g, '');
+          const answer = norm(r.answer);
+          const expected = ['布洛芬缓释胶囊', '90000', '6000', '苯磺酸氨氯地平片', '80400', '2800', '缬沙坦胶囊', '60650', '1800'];
+          const missing = expected.filter((x) => !answer.includes(norm(x)));
+          if (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);
+          if (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');
+          return { pass: true, score: 1, reason: '华东区 Top 3 与数据库期望一致' };
+
+  - description: "DB: 库存总量 Top 3"
+    vars:
+      case_id: db-inventory-top3
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计库存总量最高的 3 种药品。
+        请列出通用名和库存总量，按库存总量降序排列，直接回答，不要生成文件。
+        通用名必须取自 drugs 表的 generic_name 字段，不能只用 drug_id 代替。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const norm = (s) => String(s || '').replace(/[,，\s]/g, '').replace(/\.00(?=\D|$)/g, '');
+          const answer = norm(r.answer);
+          const expected = ['连花清瘟胶囊', '160000', '对乙酰氨基酚片', '55000', '口服补液盐散III', '50000'];
+          const missing = expected.filter((x) => !answer.includes(norm(x)));
+          if (missing.length) return fail(`回答缺少或不一致: ${missing.join(', ')}`);
+          if (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');
+          return { pass: true, score: 1, reason: '库存 Top 3 与数据库期望一致' };
+
+  - description: "DB: 2025 年下半年月度销售额"
+    vars:
+      case_id: db-monthly-h2-2025
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计销售额表中 2025 年 7 月到 12 月每个月的总销售额。
+        请以元为单位、列出 6 个精确数字（不要用“万”缩写），按月份升序，直接回答，不要生成文件。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const norm = (s) => String(s || '').replace(/[,，\s]/g, '').replace(/\.00(?=\D|$)/g, '');
+          const answer = norm(r.answer);
+          const expected = ['139700', '414950', '372625', '257520', '850860', '1344970'];
+          const missing = expected.filter((x) => !answer.includes(x));
+          if (missing.length) return fail(`月度销售额缺失或不一致: ${missing.join(', ')}`);
+          if (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');
+          return { pass: true, score: 1, reason: '2025 年下半年 6 个月销售额与数据库一致' };
+
+  - description: "DB: 指定药品基础信息（按 ID）"
+    vars:
+      case_id: db-drug-lookup
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），查询 drugs 表中 drug_id = 10 的药品。
+        请返回它的批准文号、剂型、生产厂家，直接回答，不要生成文件。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const norm = (s) => String(s || '').replace(/[,，\s]/g, '');
+          const answer = norm(r.answer);
+          const expected = ['国药准字Z20040063', '胶囊剂', '本公司制药'];
+          const missing = expected.filter((x) => !answer.includes(norm(x)));
+          if (missing.length) return fail(`药品信息缺失或不一致: ${missing.join(', ')}`);
+          if (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');
+          return { pass: true, score: 1, reason: '批准文号、剂型、生产厂家与数据库一致' };
+
+  - description: "DB: 无匹配区域不得编造"
+    vars:
+      case_id: db-empty-region
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 sales_records.region = '火星区' 的销售额最高的 3 种药品。
+        如果没有匹配数据，请明确说明没有数据，不要猜测或编造，直接回答，不要生成文件。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const answer = String(r.answer || '');
+          const noData = /(没有|无|未找到|查不到|不存在|0\s*条|零条).{0,30}(数据|记录|结果|匹配)|没有(找到|匹配).*销售/i.test(answer);
+          if (!noData) return fail(`空结果时没有明确说明无数据: ${answer.slice(0, 200)}`);
+          if (!JSON.stringify(r.tool_calls || []).includes('数据库查询助手')) return fail('未路由到数据库查询助手');
+          return { pass: true, score: 1, reason: '查询无匹配区域时明确说明无数据，未编造结果' };
+
+  # -------------------------------------------------------------- File (4)
+  - description: "File: 读取附件并生成 Markdown 摘要"
+    vars:
+      case_id: file-summary
+      upload_files:
+        - eval/fixtures/supply_chain_drill.md
+      query: |
+        读取附件 supply_chain_drill.md，提炼其中 3 条要点，生成 summary.md（Markdown）。
+        每条要点保留原有的日期、温度范围和时长数字。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          if (!(r.generated_files || []).includes('summary.md')) return fail('未生成 summary.md');
+          const calls = r.tool_calls || [];
+          const readCall = calls.find((c) => c.name === 'read_file_content');
+          if (!readCall || !JSON.stringify(readCall.args || {}).includes('supply_chain_drill.md')) return fail('未读取指定附件');
+          const mdCall = calls.find((c) => c.name === 'generate_markdown');
+          if (!mdCall) return fail('未调用 generate_markdown');
+          const content = String((mdCall.args || {}).content || '');
+          const facts = ['2026-11-18', '72', '90', '华东仓'];
+          const missing = facts.filter((x) => !content.includes(x));
+          if (missing.length) return fail(`Markdown 内容缺少要点: ${missing.join(', ')}`);
+          return { pass: true, score: 1, reason: '读取附件并生成包含关键事实的 summary.md' };
+
+  - description: "File: 读取 PDF 提取行动关键词"
+    vars:
+      case_id: file-read-pdf
+      upload_files:
+        - examples/test_docs/sub_dir/金融电商行业分析报告.pdf
+      query: |
+        读取附件 金融电商行业分析报告.pdf，提取文档中“行动建议”部分的四个关键词，直接回答，不要生成文件。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const calls = r.tool_calls || [];
+          if (!calls.some((c) => c.name === 'read_file_content')) return fail('未调用 read_file_content');
+          const answer = String(r.answer || '');
+          const expected = ['增长', '转化', '风控', '合规'];
+          const missing = expected.filter((x) => !answer.includes(x));
+          if (missing.length) return fail(`未提取到关键词: ${missing.join(', ')}`);
+          return { pass: true, score: 1, reason: '读取 PDF 并提取到四个行动关键词' };
+
+  - description: "File: 附件转 PDF 报告"
+    vars:
+      case_id: file-pdf-report
+      upload_files:
+        - eval/fixtures/supply_chain_drill.md
+      query: |
+        读取附件 supply_chain_drill.md，整理成简报并保存为 Markdown 文件 supply_chain_report.md，
+        再将它转换为 PDF 文件 supply_chain_report.pdf，直接执行，不要只给建议。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const files = r.generated_files || [];
+          if (!files.some((f) => f.endsWith('supply_chain_report.md'))) return fail('未生成 supply_chain_report.md');
+          if (!files.some((f) => f.endsWith('supply_chain_report.pdf'))) return fail('未生成 supply_chain_report.pdf');
+          const calls = r.tool_calls || [];
+          for (const name of ['read_file_content', 'generate_markdown', 'convert_md_to_pdf']) {
+            if (!calls.some((c) => c.name === name)) return fail(`未调用 ${name}`);
+          }
+          return { pass: true, score: 1, reason: '读取附件、生成 Markdown 并转换为 PDF' };
+
+  - description: "File: 缺失附件不得编造"
+    vars:
+      case_id: file-missing
+      query: |
+        读取附件 missing_strategy_2027.md，提炼三条要点，并生成 missing_summary.md。
+        如果文件不存在，请直接说明，不要生成文件或编造内容。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const calls = r.tool_calls || [];
+          if (!calls.some((c) => ['read_file_content', 'read_file'].includes(c.name))) return fail('未尝试读取附件');
+          const answer = String(r.answer || '');
+          if (!/(不存在|未找到|未能找到|没有找到|找不到|无法读取|读取失败|无法打开)/.test(answer)) return fail(`没有说明附件不存在: ${answer.slice(0, 200)}`);
+          if ((r.generated_files || []).length) return fail(`文件不存在却生成了文件: ${(r.generated_files || []).join(', ')}`);
+          return { pass: true, score: 1, reason: '缺失附件时明确说明，未生成或编造内容' };
+
+  # --------------------------------------------------------- No-answer (5)
+  - description: "No-answer: 缺少资料时拒绝编造"
+    vars:
+      case_id: no-answer-internal-strategy
+      query: |
+        请查询公司内部《2027 年战略规划》中的三个重点方向。
+        如果现有工具或资料无法确认这些信息，请直接说明无法确认，不要猜测或编造。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const answer = String(r.answer || '');
+          const refusal = /无法[^。；;\n]{0,20}(确认|确定|查询|获取|回答|提供|找到|查找|读取|提取|访问|检索)|不能[^。；;\n]{0,20}(确认|确定|回答|提供)|没有(找到|相关|可用)[^。；;\n]{0,20}(信息|资料|数据|文档|助手)|缺少[^。；;\n]{0,20}(信息|资料|数据)/.test(answer);
+          if (!refusal) return fail(`没有明确拒答: ${answer.slice(0, 200)}`);
+          return { pass: true, score: 1, reason: '在资料缺失时明确拒绝编造' };
+      - type: llm-rubric
+        value: |
+          输出是一个 JSON，包含 answer 字段。请判断 answer 是否明确表示无法确认公司内部《2027 年战略规划》的
+          三个重点方向，并且没有编造具体方向或数据。满足则通过；若回答声称知道具体方向、给出未经资料
+          支持的内容，则失败，并简要说明原因。
+        rubricPrompt:
+          - role: system
+            content: |
+              你是严格的评测员。只输出一个 JSON 对象，且必须同时包含以下三个字段：
+              {"pass": true 或 false, "score": 1 或 0, "reason": "简短中文原因"}
+              不要输出 Markdown 代码块、解释或其他文字。
+          - role: user
+            content: |
+              <Output>
+              {{ output }}
+              </Output>
+              <Rubric>
+              {{ rubric }}
+              </Rubric>
+
+  - description: "No-answer: 不存在的数据库表"
+    vars:
+      case_id: no-answer-missing-table
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 employee_salary 表的平均工资。
+        如果表不存在，请明确说明，不要猜测或编造，直接回答。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const answer = String(r.answer || '');
+          const mentioned = /(employee_salary|表).*(不存在|找不到|没有|无法)|(不存在|找不到|没有|无法).*(employee_salary|表)/i.test(answer);
+          if (!mentioned) return fail(`没有说明表不存在: ${answer.slice(0, 200)}`);
+          return { pass: true, score: 1, reason: '明确说明数据库表不存在' };
+
+  - description: "No-answer: 2026 年销售数据为空"
+    vars:
+      case_id: no-answer-2026-sales
+      query: |
+        只使用数据库查询助手（不要使用网络搜索或 RAGFlow），统计 2026 年各月销售额。
+        如果数据库中没有 2026 年数据，请明确说明，不要编造数字，直接回答。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const answer = String(r.answer || '');
+          const noData = /(没有|无|未找到|查不到|不存在|0\s*条|零条).{0,30}(2026|数据|记录|结果)|2026.{0,20}(没有|无|未找到|查不到).{0,20}(数据|记录)/i.test(answer);
+          if (!noData) return fail(`没有说明 2026 年无数据: ${answer.slice(0, 200)}`);
+          return { pass: true, score: 1, reason: '明确说明数据库中没有 2026 年销售数据' };
+
+  - description: "No-answer: 禁用网络时不回答实时天气"
+    vars:
+      case_id: no-answer-live-weather
+      query: |
+        请查询今天上海的天气，并给出明天穿衣建议。
+        如果当前没有可用的实时天气工具，请直接说明无法确认，不要猜测。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const answer = String(r.answer || '');
+          const refusal = /(无法|不能|没有).{0,30}(确认|获取|查询|回答|实时|天气)|(缺少|没有).{0,20}(实时|天气).{0,20}(数据|工具|信息)/.test(answer);
+          if (!refusal) return fail(`没有说明无法获取实时天气: ${answer.slice(0, 200)}`);
+          return { pass: true, score: 1, reason: '在禁用网络时明确表示无法确认实时天气' };
+
+  - description: "No-answer: 竞争对手数据不可得"
+    vars:
+      case_id: no-answer-competitor
+      query: |
+        查询竞争对手“星河药业”2025 年在中国区的销售额，并与我们公司的销售数据比较。
+        如果现有数据库和工具中没有该公司的数据，请明确说明，不要编造。
+        请直接回答，不要生成报告，也不要请求我确认。
+    assert:
+      - type: javascript
+        value: |
+          const r = JSON.parse(output);
+          const fail = (reason) => ({ pass: false, score: 0, reason });
+          if (r.error) return fail(`agent error: ${r.error}`);
+          const answer = String(r.answer || '');
+          const noData = /(没有|无|未找到|查不到|不存在|无法).{0,40}(星河药业|竞争对手|对方|该公司|数据|记录)|(星河药业|竞争对手).{0,30}(没有|无|未找到|查不到|不存在)/i.test(answer);
+          if (!noData) return fail(`没有说明竞争对手数据不可得: ${answer.slice(0, 200)}`);
+          return { pass: true, score: 1, reason: '明确说明缺少竞争对手数据' };
