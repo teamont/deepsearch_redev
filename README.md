@@ -316,7 +316,7 @@ VITE_WS_BASE_URL=ws://localhost:8000
 - **DeepSeek V4.1 Flash**：只用于需要语义判断的 `llm-rubric` 用例；
 - **`eval/run_agent.py`**：不经过 FastAPI/WebSocket，直接调用主智能体，返回结构化 JSON 供断言使用。
 
-最近一次全量基线：**15 passed / 0 failed / 0 errors**，耗时约 3 分 13 秒（concurrency 2）。
+最近一次全量基线（2026-12-18，缺失文件约束修复后）：**15 passed / 0 failed / 0 errors**，耗时 6 分 50 秒（concurrency 1）。
 
 ```bash
 # 1. 起 MySQL（评测脚本不会自动启动 Docker）

@@ -108,6 +108,37 @@ jobs:
               -o reports/ci-full.json -o reports/ci-full.html
           fi
 
+      - name: Show failed eval cases
+        if: always()
+        working-directory: eval
+        run: |
+          python - <<'PY'
+          import json, os
+          event = os.environ.get("GITHUB_EVENT_NAME", "")
+          report = "reports/ci-smoke.json" if event == "pull_request" else "reports/ci-full.json"
+          lines = ["## Eval result", ""]
+          if not os.path.exists(report):
+              lines.append("Report file not found.")
+          else:
+              with open(report, encoding="utf-8") as fh:
+                  data = json.load(fh)
+              stats = data.get("results", {}).get("stats", {})
+              lines += [
+                  f"- Passed: {stats.get('successes', 0)}",
+                  f"- Failed: {stats.get('failures', 0)}",
+                  f"- Errors: {stats.get('errors', 0)}",
+              ]
+              for row in data.get("results", {}).get("results", []):
+                  if not row.get("success"):
+                      case = row.get("vars", {}).get("case_id", row.get("testCase", {}).get("description", "?"))
+                      reason = row.get("gradingResult", {}).get("reason") or row.get("failureReason", "")
+                      lines.append(f"- FAILED `{case}`: {reason}")
+          summary = "\n".join(lines) + "\n"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write(summary)
+          print(summary)
+          PY
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

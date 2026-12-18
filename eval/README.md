@@ -7,7 +7,7 @@
 - **DeepSeek V4.1 Flash**：`llm-rubric` 语义评判（仅用于需要语义判断的用例）。
 - 当前覆盖：**DB / 文件 / 无答案**，共 **15 个 v1 用例**；网络搜索和 RAGFlow 不在 v1 评分范围内。
 
-最近一次基线：**15 passed / 0 failed / 0 errors**，耗时 3m13s（concurrency 2，eval ID `eval-JXe-2026-12-18T05:41:48`）。报告见：
+最近一次基线（2026-12-18，缺失文件约束修复后）：**15 passed / 0 failed / 0 errors**，耗时 6m50s（concurrency 1，eval ID `eval-2Zf-2026-12-18T13:01:03`）。报告见：
 
 - [`reports/baseline.html`](reports/baseline.html)
 - [`reports/baseline.json`](reports/baseline.json)
