@@ -339,7 +339,7 @@ pnpm install
 
 报告与完整说明见 [`eval/README.md`](eval/README.md)，最近基线见 [`eval/reports/baseline.html`](eval/reports/baseline.html)。
 
-CI 已配置在 [`.github/workflows/eval-v1.yml`](.github/workflows/eval-v1.yml)：PR 跑 3 条 smoke，手动触发和每日定时任务跑全量。CI 需要配置 `OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 两个 GitHub Secrets；Langfuse 两个 Key 可选。CI 会自行启动 3307 端口的 MySQL 并注入测试环境变量，不会使用仓库中的 `.env`。
+CI 已配置在 [`.github/workflows/eval-v1.yml`](.github/workflows/eval-v1.yml)：PR 跑 3 条 smoke，手动触发跑全量（每日定时任务已移除，避免无人值守时自动产生模型调用费用）。CI 需要配置 `OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 两个 GitHub Secrets；Langfuse 两个 Key 可选。CI 会自行启动 3307 端口的 MySQL 并注入测试环境变量，不会使用仓库中的 `.env`。
 
 <a id="community"></a>
 

@@ -179,7 +179,7 @@ score 写入是异步批量接口，返回 `Accepted` 后需要等待数秒才�
 CI 定义在 [`.github/workflows/eval-v1.yml`](../.github/workflows/eval-v1.yml)：
 
 - **PR**：只跑 3 条 smoke（DB Top 5、文件摘要、无答案内部资料），控制成本与耗时；
-- **手动触发 / 每日 00:00（Asia/Shanghai）**：跑完整 15 条；
+- **手动触发**：跑完整 15 条（已移除每日定时任务，避免无人值守时自动产生模型调用费用）；
 - CI 会自动启动 3307 端口的 MySQL、安装 Node 24.20 / Python 3.12 依赖，并注入测试用环境变量；
 - 需要配置 GitHub Secrets：`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`；`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` 可选；
 - 若配置了 Langfuse Secrets，CI 会在 eval 后自动把 `ci-smoke` / `ci-full` 的分数回写到对应 trace（environment=`ci`，失败样本也会尝试回写）；
