@@ -7,7 +7,7 @@
 - **DeepSeek V4.1 Flash**：`llm-rubric` 语义评判（仅用于需要语义判断的用例）。
 - 当前覆盖：**DB / 文件 / 无答案**，共 **15 个 v1 用例**；网络搜索和 RAGFlow 不在 v1 评分范围内。
 
-最近一次基线（2026-12-18，缺失文件约束修复后）：**15 passed / 0 failed / 0 errors**，耗时 6m50s（concurrency 1，eval ID `eval-2Zf-2026-12-18T13:01:03`）。报告见：
+最近一次基线（2026-12-19，缺失文件约束修复后）：**15 passed / 0 failed / 0 errors**，耗时 2m45s（concurrency 2，eval ID `eval-lr3-2026-12-19T15:08:14`）。报告见：
 
 - [`reports/baseline.html`](reports/baseline.html)
 - [`reports/baseline.json`](reports/baseline.json)
@@ -73,6 +73,8 @@ nvm use 24.20.0
 eval/
 ├── run_agent.py           # 评测适配器：直接调用 main_agent，输出 JSON
 ├── promptfooconfig.yaml   # 15 个 v1 用例 + 断言
+├── seed_langfuse_dataset.py # 把 15 条用例写入 Langfuse dataset
+├── sync_langfuse_scores.py  # 把 Promptfoo 结果回写到 Langfuse trace
 ├── fixtures/
 │   └── supply_chain_drill.md
 ├── reports/
@@ -146,6 +148,32 @@ DB 期望值来自当前容器种子数据（`docker/mysql/mysql.sql`）。如�
 - 已确认基线 trace 的 `environment` 为 `eval`。旧版 `/api/public/traces/{id}` 已返回 410 `LANGFUSE_V3_API_REMOVED`，查看 trace 请用 Langfuse UI，或使用 `/api/public/v2/observations`。
 - `.env` 中必须使用 SDK 5.x 识别名：`LANGFUSE_TRACING_ENABLED` / `LANGFUSE_TRACING_ENVIRONMENT`。`LANGFUSE_ENABLED` / `LANGFUSE_ENVIRONMENT` 不会被当前 SDK 读取。
 
+### 评估数据：dataset 与 score 回写
+
+已创建 Langfuse dataset **`deepsearch-v1`**（15 个 item），输入包含 `query`、`case_id`、`upload_files`，`expected_output` 来自 `seed_langfuse_dataset.py` 的 `EXPECTED_OUTPUTS`；人工标注版本整理在 **`deepsearch-human-review`**。当前基线 `eval-lr3-2026-12-19T15:08:14` 的 15 条 trace 上已回写 30 条 score（每条 trace 2 条：`eval_pass`、`eval_score`），environment 均为 `eval`；同时保留 evaluator 产生的 `groundedness`、`task_completeness` 分数。
+
+命令：
+
+```bash
+# 预览/写入 dataset（已有 item 不会覆盖，只补缺失项）
+.venv/bin/python eval/seed_langfuse_dataset.py --dry-run
+.venv/bin/python eval/seed_langfuse_dataset.py
+
+# 把 Promptfoo 报告里的通过结果回写到对应 trace
+.venv/bin/python eval/sync_langfuse_scores.py --dry-run
+.venv/bin/python eval/sync_langfuse_scores.py
+# CI 报告可指定文件
+.venv/bin/python eval/sync_langfuse_scores.py --report eval/reports/ci-full.json
+```
+
+score 写入是异步批量接口，返回 `Accepted` 后需要等待数秒才能在 Langfuse 查询到；脚本已通过 `trace_id` 过滤校验过每条 trace 两条 score。
+
+**人工标注与后续：**
+
+1. 已把人工标注结果整理到 Langfuse dataset **`deepsearch-human-review`**；可在 Datasets 中复核并用于后续 experiment / 对比。
+2. 如需重新标注基线：打开 Langfuse → **Tracing**，筛选 `environment=eval` / tag `offline-eval`，找到基线 trace；也可以参考 `deepsearch-v1` 中逐条核对 `input` 和 `expected_output`。
+3. 基线 trace 的 session 命名字段为 `eval-{case_id}-{run_id}`。下一步先做一次 dataset experiment 基线，再扩到网络搜索和自建 RAG 用例。
+
 ## CI
 
 CI 定义在 [`.github/workflows/eval-v1.yml`](../.github/workflows/eval-v1.yml)：
@@ -154,14 +182,15 @@ CI 定义在 [`.github/workflows/eval-v1.yml`](../.github/workflows/eval-v1.yml)
 - **手动触发 / 每日 00:00（Asia/Shanghai）**：跑完整 15 条；
 - CI 会自动启动 3307 端口的 MySQL、安装 Node 24.20 / Python 3.12 依赖，并注入测试用环境变量；
 - 需要配置 GitHub Secrets：`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`；`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` 可选；
+- 若配置了 Langfuse Secrets，CI 会在 eval 后自动把 `ci-smoke` / `ci-full` 的分数回写到对应 trace（environment=`ci`，失败样本也会尝试回写）；
 - fork 的 PR 不运行，因为拿不到该仓库的 secrets；
 - 报告会作为 artifact 上传，保留 14 天。
 
 ## 已知限制与下一步
 
-1. **v1 固定为 15 条**：DB 6 / 文件 4 / 无答案 5。下一步先补网络搜索助手用例，等自建 RAG 可用后再补知识库用例；之后再做混合/多轮/更多模型。30 条以上等这些能力稳定后再扩。
+1. **v1 固定为 15 条**：DB 6 / 文件 4 / 无答案 5。Langfuse 评估数据和人工标注数据集已建立，下一步先做 dataset experiment 基线，再补网络搜索助手用例；等自建 RAG 可用后再补知识库用例。之后再做混合/多轮/更多模型。30 条以上等这些能力稳定后再扩。
 2. **`tool_calls` 只采集顶层消息**：子智能体内部的 `list_sql_tables` / `execute_sql_query` 完整 span 在 Langfuse trace 中；若要做工具路由断言，需要扩展适配器或读取 trace。实测缺失附件时主智能体可能调用内置 `ls`/`read_file`，因此文件断言不能只依赖自定义工具名。
 3. **评测发现了两类真实问题**：(a) 华东区用例首轮中，数据库子智能体把 `region='华东区'` 写成 `region='华东'`，查询返回空后编造了销售数据；当前用例已显式固定字段值，并强化了数据库子智能体的事实引用约束，以保证可复现。(b) `db-drug-lookup` 原按通用名查询时，qwen-max 偶尔生成非法 JSON tool args（参数末尾多出 `;`），导致子智能体空返回、主智能体用外部知识替换数据库中的 `本公司制药`。提示词约束能降低概率但未根治；v1 该用例改为按 `drug_id = 10` 查询并去掉通用名断言以稳定评估。这个缺陷仍应作为后续鲁棒性用例保留，建议在工具调用层增加参数校验/重试。
 4. **Judge 未做人工校准**：DeepSeek rubric 只在 no-answer 用例使用。DeepSeek Flash 曾返回缺少 `pass`/`score` 的 JSON；已通过自定义 `rubricPrompt` 强制要求 `{pass, score, reason}` 后连续 5 次单跑通过。扩展前仍应抽样人工标注、统计一致率并调 rubric，Judge 不应单独作为硬门禁。
-5. **CI 尚未在 GitHub 实跑验证**：workflow 已添加并通过本地 YAML 解析，但需要在仓库配置 Secrets 后触发一次手动运行确认；fork PR 会跳过。
+5. **CI 已在 GitHub 实跑过**：首次运行因 `file-missing` 用例生成了占位文件而失败，已通过提示词修复并推送；最新一次运行结果以 Actions 页面为准，fork PR 会跳过。
 6. **后续 RAG**：v1 刻意不依赖 RAGFlow；等自建 RAG 接入后，再增加“检索证据→引用”测试与断言。

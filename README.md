@@ -312,11 +312,13 @@ VITE_WS_BASE_URL=ws://localhost:8000
 当前 v1 覆盖 **DB、文件、无答案** 三类任务，共 **15 条用例**；网络搜索和 RAGFlow 不在 v1 的评分范围内：
 
 - **Promptfoo 0.128**：测试集、确定性 JS 断言、LLM rubric、失败报告和 JSON/HTML 输出；
-- **Langfuse Cloud**：每次运行的 trace、工具调用、token 用量，以及后续人工标注/数据集管理；
+- **Langfuse Cloud**：每次运行的 trace、工具调用、token 用量、人工标注/数据集管理；
+- **Langfuse 评估数据**：`deepsearch-v1` 保存 15 条用例，`deepsearch-human-review` 保存人工标注版本；`eval/seed_langfuse_dataset.py` 与 `eval/sync_langfuse_scores.py` 分别负责 dataset 初始化和 Promptfoo 分数回写；
+- **Langfuse evaluator**：`groundedness` 与 `task_completeness` 按 0–1（0.1 步长）评分，自动规则当前已暂停，可手动运行；
 - **DeepSeek V4.1 Flash**：只用于需要语义判断的 `llm-rubric` 用例；
 - **`eval/run_agent.py`**：不经过 FastAPI/WebSocket，直接调用主智能体，返回结构化 JSON 供断言使用。
 
-最近一次全量基线（2026-12-18，缺失文件约束修复后）：**15 passed / 0 failed / 0 errors**，耗时 6 分 50 秒（concurrency 1）。
+最近一次全量基线（2026-12-19，缺失文件约束修复后）：**15 passed / 0 failed / 0 errors**，耗时 2 分 45 秒（concurrency 2，eval ID `eval-lr3-2026-12-19T15:08:14`）。
 
 ```bash
 # 1. 起 MySQL（评测脚本不会自动启动 Docker）
